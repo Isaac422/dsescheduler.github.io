@@ -1,0 +1,2711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSE Auto-Scheduler — JS4472 Engine</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Refined Editorial Serif & Clean Sans Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #F5EFEA 0%, #EFE5DA 52%, #E6D7C8 100%);
+      color: #2C211B;
+    }
+    .font-serif-editorial {
+      font-family: 'Newsreader', 'Playfair Display', Georgia, serif;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Subtle warm scrollbar for carousel & matrix */
+    .warm-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .warm-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .warm-scroll::-webkit-scrollbar-thumb {
+      background: rgba(140, 109, 83, 0.25);
+      border-radius: 9999px;
+    }
+    .warm-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(140, 88, 58, 0.45);
+    }
+    @keyframes slideSoft {
+      from {
+        opacity: 0;
+        transform: translateX(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    .animate-slide-soft {
+      animation: slideSoft 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="relative min-h-screen w-full overflow-x-hidden py-6 px-4 sm:px-6 lg:px-8 antialiased selection:bg-[#8C583A]/20">
+  <!-- Diffused Ambient Radial Glows Behind Main Glass Shell -->
+  <div
+    aria-hidden="true"
+    class="pointer-events-none fixed -top-28 -left-24 h-[540px] w-[540px] rounded-full opacity-60 blur-[125px]"
+    style="background: radial-gradient(circle, #D8A48F 0%, rgba(216,164,143,0.22) 58%, transparent 78%);"
+  ></div>
+  <div
+    aria-hidden="true"
+    class="pointer-events-none fixed -bottom-28 -right-24 h-[580px] w-[580px] rounded-full opacity-60 blur-[135px]"
+    style="background: radial-gradient(circle, #C8A98E 0%, rgba(200,169,142,0.26) 58%, transparent 78%);"
+  ></div>
+
+  <!-- MAIN OUTER FROSTED GLASS SHELL -->
+  <div class="relative z-10 mx-auto max-w-[1440px] rounded-[28px] bg-white/40 backdrop-blur-2xl border border-white/60 shadow-[0_8px_30px_rgb(92,64,51,0.06)] p-5 sm:p-6 md:p-8 flex flex-col gap-6">
+    <!-- ================================================================= -->
+    <!-- PROMINENT TOP HEADER & 3-VIEW NAVIGATION BAR                      -->
+    <!-- ================================================================= -->
+    <header class="flex flex-col gap-5 border-b border-[#8C6D53]/15 pb-6">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <!-- Brand + Live Countdowns -->
+        <div>
+          <div class="flex flex-wrap items-center gap-3">
+            <h1 class="font-serif-editorial text-2xl sm:text-3xl font-semibold tracking-tight text-[#2C211B]">
+              DSE Auto-Scheduler
+            </h1>
+            <span class="rounded-full bg-[#8C583A]/15 border border-[#8C583A]/25 px-3 py-0.5 text-[11px] font-semibold text-[#8C583A]">
+              JS4472 / JS4408 Engine
+            </span>
+          </div>
+          <div id="countdown-strip" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#6E5A4F] mt-1.5 tabular-nums"></div>
+        </div>
+
+        <!-- PROMINENT 3-VIEW GLASS SEGMENTED CONTROL -->
+        <nav
+          aria-label="View Switcher"
+          class="inline-flex items-center rounded-2xl bg-white/65 backdrop-blur-md border border-[#8C6D53]/20 p-1.5 shadow-[0_4px_16px_rgb(92,64,51,0.06)] self-start xl:self-auto"
+        >
+          <button
+            id="nav-btn-week"
+            type="button"
+            onclick="setActiveView('week')"
+            class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all duration-200"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h4M8 18h8"/></svg>
+            <span>Sliding Week</span>
+          </button>
+          <button
+            id="nav-btn-month"
+            type="button"
+            onclick="setActiveView('month')"
+            class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all duration-200"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <span>Month View</span>
+          </button>
+          <button
+            id="nav-btn-matrix"
+            type="button"
+            onclick="setActiveView('matrix')"
+            class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all duration-200"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m9 12 2 2 4-4"/></svg>
+            <span>Paper Matrix</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Secondary Toolbar: Energy Toggle, + Add Mock, .ics Export -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Daily Energy Toggle -->
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-medium text-[#6E5A4F]">Daily Energy:</span>
+          <div class="inline-flex items-center rounded-xl bg-white/55 border border-[#8C6D53]/15 p-1 text-xs">
+            <button id="energy-Full" type="button" onclick="setEnergyMode('Full')" class="rounded-lg px-3 py-1 font-medium transition-all">Full</button>
+            <button id="energy-Normal" type="button" onclick="setEnergyMode('Normal')" class="rounded-lg px-3 py-1 font-medium transition-all">Normal</button>
+            <button id="energy-Survival" type="button" onclick="setEnergyMode('Survival')" class="rounded-lg px-3 py-1 font-medium transition-all">Survival</button>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onclick="openEventModal()"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-[#8C583A]/15 backdrop-blur-md border border-[#8C583A]/35 px-3.5 py-2 text-xs font-semibold text-[#8C583A] hover:bg-[#8C583A]/25 hover:border-[#8C583A]/55 transition-all"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+            Add Event
+          </button>
+
+          <button
+            type="button"
+            onclick="openMockModal()"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-white/70 backdrop-blur-md border border-[#8C6D53]/20 px-3.5 py-2 text-xs font-semibold text-[#2C211B] hover:border-[#8C583A]/45 hover:bg-white/90 transition-all"
+          >
+            <svg class="w-3.5 h-3.5 text-[#8C583A]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+            Add Mock
+          </button>
+
+          <!-- .ics & Backup Dropdown -->
+          <div class="relative" id="ics-menu-wrap">
+            <button
+              type="button"
+              onclick="toggleIcsMenu()"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-[#8C583A] hover:bg-[#7A4B30] px-4 py-2 text-xs font-semibold text-[#FBF8F5] shadow-sm transition-all"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              Export .ics
+            </button>
+            <div
+              id="ics-dropdown"
+              class="hidden absolute right-0 mt-2 w-56 rounded-2xl bg-[#FBF8F5]/95 backdrop-blur-xl border border-[#8C6D53]/20 shadow-xl py-1.5 z-50 text-xs"
+            >
+              <button
+                type="button"
+                onclick="exportICS('week')"
+                class="w-full text-left px-4 py-2.5 hover:bg-[#8C583A]/10 text-[#2C211B] flex justify-between"
+              >
+                <span>Export Viewed Week</span>
+                <span class="text-[#6E5A4F]">7d</span>
+              </button>
+              <button
+                type="button"
+                onclick="exportICS('month')"
+                class="w-full text-left px-4 py-2.5 hover:bg-[#8C583A]/10 text-[#2C211B] flex justify-between"
+              >
+                <span>Export Viewed Month</span>
+                <span class="text-[#6E5A4F]">~30d</span>
+              </button>
+              <div class="my-1 border-t border-[#8C6D53]/15"></div>
+              <button
+                type="button"
+                onclick="exportICS('dse')"
+                class="w-full text-left px-4 py-2.5 hover:bg-[#8C583A]/10 text-[#8C583A] font-semibold flex justify-between"
+              >
+                <span>Export 2027 DSE Exams</span>
+                <span>HKT</span>
+              </button>
+              <div class="my-1 border-t border-[#8C6D53]/15"></div>
+              <button
+                type="button"
+                onclick="exportJSON()"
+                class="w-full text-left px-4 py-2 hover:bg-[#8C583A]/10 text-[#6E5A4F] flex justify-between"
+              >
+                <span>Backup State (.json)</span>
+                <span>Save</span>
+              </button>
+              <label class="w-full text-left px-4 py-2 hover:bg-[#8C583A]/10 text-[#6E5A4F] flex justify-between cursor-pointer">
+                <span>Restore State (.json)</span>
+                <span>Load</span>
+                <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Automatic Clash Warning Banner -->
+      <div
+        id="clash-banner"
+        class="hidden rounded-2xl bg-[#B84A39]/12 border border-[#B84A39]/30 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#7A271A]"
+      ></div>
+    </header>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 1: FULL-WIDTH HORIZONTAL SLIDING WEEK                        -->
+    <!-- ================================================================= -->
+    <div id="view-week" class="flex flex-col gap-6 min-w-0">
+      <!-- Weekly ROI Balance & Explicit Percentage Limits -->
+      <section class="rounded-2xl bg-white/60 backdrop-blur-md border border-[#8C6D53]/15 shadow-[0_8px_30px_rgb(92,64,51,0.06)] p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-[#8C583A]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m12 2 10 5-10 5L2 7l10-5Zm0 10 10 5-10 5-10-5 10-5Z"/></svg>
+                <h2 class="font-serif-editorial text-xl font-medium text-[#2C211B]">
+                  Weekly ROI Balance &amp; Percentage Limits
+                </h2>
+              </div>
+              <span id="weekly-planned-hrs" class="text-xs text-[#6E5A4F] tabular-nums"></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#6E5A4F] mt-1.5">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3 h-0 border-t-2 border-dashed border-[#B5833B]"></span>
+                Target % (dashed amber line)
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-0.5 h-3 bg-[#B84A39]"></span>
+                Max Limit % (solid terracotta cap — auto-locks new Anchor slots)
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <svg class="w-3 h-3 text-[#8C583A]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+                4-Day Starvation Override active
+              </span>
+            </div>
+          </div>
+
+          <!-- Compact English Speaking Pin -->
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label for="eng-speaking-input" class="inline-flex items-center gap-1.5 text-[#6E5A4F] font-medium">
+              <svg class="w-3.5 h-3.5 text-[#8C583A]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              Eng Speaking (Mar 9–18):
+            </label>
+            <input
+              id="eng-speaking-input"
+              type="date"
+              min="2027-03-09"
+              max="2027-03-18"
+              onchange="handleEngSpeakingChange(this.value)"
+              class="rounded-xl bg-white/75 border border-[#8C6D53]/20 px-2.5 py-1 text-xs text-[#2C211B] tabular-nums focus:outline-none focus:border-[#8C583A]"
+            />
+            <button
+              id="eng-speaking-clear"
+              type="button"
+              onclick="clearEngSpeaking()"
+              class="hidden text-[11px] font-medium text-[#8C583A] hover:underline"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <div id="roi-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </section>
+
+      <!-- Week Navigation + Quick Phase Jumps -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="shiftWeek(-7)"
+            class="p-2 rounded-xl bg-white/65 border border-[#8C6D53]/15 text-[#6E5A4F] hover:text-[#2C211B] hover:border-[#8C583A]/35 transition-all"
+            aria-label="Previous Week"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <h2 id="week-range-heading" class="font-serif-editorial text-xl sm:text-2xl font-medium text-[#2C211B] px-2 tabular-nums"></h2>
+          <button
+            type="button"
+            onclick="shiftWeek(7)"
+            class="p-2 rounded-xl bg-white/65 border border-[#8C6D53]/15 text-[#6E5A4F] hover:text-[#2C211B] hover:border-[#8C583A]/35 transition-all"
+            aria-label="Next Week"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <button type="button" onclick="jumpToDate('2026-12-18')" class="rounded-xl bg-white/55 border border-[#8C6D53]/15 px-3 py-1.5 text-[#6E5A4F] hover:text-[#8C583A] hover:border-[#8C583A]/35 transition-all">Dec Mocks</button>
+          <button type="button" onclick="jumpToDate('2027-01-16')" class="rounded-xl bg-white/55 border border-[#8C6D53]/15 px-3 py-1.5 text-[#6E5A4F] hover:text-[#8C583A] hover:border-[#8C583A]/35 transition-all">Jan School Mocks</button>
+          <button type="button" onclick="jumpToDate('2027-02-02')" class="rounded-xl bg-white/55 border border-[#8C6D53]/15 px-3 py-1.5 text-[#6E5A4F] hover:text-[#8C583A] hover:border-[#8C583A]/35 transition-all">Feb LNY</button>
+          <button type="button" onclick="jumpToDate('2027-04-08')" class="rounded-xl bg-white/55 border border-[#8C6D53]/15 px-3 py-1.5 text-[#6E5A4F] hover:text-[#8C583A] hover:border-[#8C583A]/35 transition-all">Apr DSE</button>
+        </div>
+      </div>
+
+      <!-- Horizontal Sliding Day Strip Pill Bar -->
+      <div class="flex items-center gap-2">
+        <div id="day-strip-pills" class="flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+        <div class="hidden md:flex items-center gap-1 shrink-0">
+          <button type="button" onclick="scrollCarouselBy(-1)" class="p-2 rounded-xl bg-white/60 border border-[#8C6D53]/15 text-[#6E5A4F] hover:text-[#2C211B]" title="Slide Left">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <button type="button" onclick="scrollCarouselBy(1)" class="p-2 rounded-xl bg-white/60 border border-[#8C6D53]/15 text-[#6E5A4F] hover:text-[#2C211B]" title="Slide Right">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- FULL-WIDTH HORIZONTAL SLIDING 7-DAY CAROUSEL -->
+      <div
+        id="week-carousel"
+        class="animate-slide-soft flex gap-5 overflow-x-auto warm-scroll snap-x snap-mandatory pb-4 pt-1 scroll-smooth"
+      ></div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 2: MONTH CALENDAR (DEC 2026 – MAY 2027)                      -->
+    <!-- ================================================================= -->
+    <section
+      id="view-month"
+      class="hidden rounded-2xl bg-white/60 backdrop-blur-md border border-[#8C6D53]/15 shadow-[0_8px_30px_rgb(92,64,51,0.06)] p-6 space-y-5 animate-slide-soft"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="shiftMonth(-1)"
+            class="p-2 rounded-xl bg-white/70 border border-[#8C6D53]/15 text-[#6E5A4F] hover:text-[#2C211B]"
+            aria-label="Previous Month"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <h2 id="month-heading" class="font-serif-editorial text-2xl font-medium text-[#2C211B] px-3"></h2>
+          <button
+            type="button"
+            onclick="shiftMonth(1)"
+            class="p-2 rounded-xl bg-white/70 border border-[#8C6D53]/15 text-[#6E5A4F] hover:text-[#2C211B]"
+            aria-label="Next Month"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+        <div id="month-quick-pills" class="flex flex-wrap gap-1.5 text-xs"></div>
+      </div>
+
+      <div class="grid grid-cols-7 text-center text-[11px] font-semibold uppercase tracking-wider text-[#6E5A4F] pb-2 border-b border-[#8C6D53]/15">
+        <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+      </div>
+
+      <div id="month-grid" class="grid grid-cols-7 gap-2"></div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- VIEW 3: PAST-PAPER MATRIX (2012–2026)                             -->
+    <!-- ================================================================= -->
+    <section
+      id="view-matrix"
+      class="hidden rounded-2xl bg-white/60 backdrop-blur-md border border-[#8C6D53]/15 shadow-[0_8px_30px_rgb(92,64,51,0.06)] p-6 space-y-5 overflow-x-auto warm-scroll animate-slide-soft"
+    >
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+        <div>
+          <h2 class="font-serif-editorial text-2xl font-medium text-[#2C211B]">
+            HKDSE Past-Paper Matrix (2012–2026)
+          </h2>
+          <p class="text-xs text-[#6E5A4F] mt-1">
+            Synced live with the auto-scheduler queue. Toggling any year immediately updates your open Mode A Anchor slots.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
+          <span class="rounded-lg bg-white/70 border border-[#8C6D53]/15 px-2.5 py-1 text-[#6E5A4F]">
+            <strong class="text-[#2C211B]">Phase 1:</strong> 2012–2018
+          </span>
+          <span class="rounded-lg bg-white/70 border border-[#8C6D53]/15 px-2.5 py-1 text-[#6E5A4F]">
+            <strong class="text-[#2C211B]">Phase 2:</strong> 2019–2024
+          </span>
+          <span class="rounded-lg bg-[#8C583A]/15 border border-[#8C583A]/25 px-2.5 py-1 text-[#8C583A] font-semibold">
+            Phase 3 Sims: 2025–2026
+          </span>
+        </div>
+      </div>
+
+      <table class="w-full min-w-[860px] text-xs border-collapse">
+        <thead>
+          <tr id="matrix-head-row" class="border-b border-[#8C6D53]/15 text-[#6E5A4F] tabular-nums"></tr>
+        </thead>
+        <tbody id="matrix-body" class="divide-y divide-[#8C6D53]/10"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- ADD / EDIT EVENT MODAL                                            -->
+  <!-- ================================================================= -->
+  <div id="event-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#2C211B]/25 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg max-h-[92vh] overflow-y-auto warm-scroll rounded-3xl bg-[#FBF8F5]/95 backdrop-blur-2xl border border-white/75 shadow-[0_20px_50px_rgb(92,64,51,0.16)] p-6 space-y-5 animate-slide-soft">
+      <div class="flex items-center justify-between">
+        <h3 id="event-modal-title" class="font-serif-editorial text-2xl font-medium text-[#2C211B]">Add Event</h3>
+        <button
+          type="button"
+          onclick="closeEventModal()"
+          class="p-1.5 rounded-full text-[#6E5A4F] hover:bg-[#8C6D53]/10"
+          aria-label="Close event modal"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="event-form" onsubmit="handleSaveEvent(event)" class="space-y-4 text-xs">
+        <input type="hidden" id="event-id-input" value="" />
+
+        <div>
+          <label class="block text-[#6E5A4F] mb-1 font-medium" for="event-title-input">Event Title</label>
+          <input
+            id="event-title-input"
+            type="text"
+            required
+            placeholder="e.g., CUHK Interview Prep, Family Dinner, Extra M2 Lesson"
+            class="w-full rounded-xl bg-white/80 border border-[#8C6D53]/20 px-3 py-2 text-[#2C211B] focus:outline-none focus:border-[#8C583A]"
+          />
+        </div>
+
+        <!-- Category Pills -->
+        <div>
+          <span class="block text-[#6E5A4F] mb-1.5 font-medium">Category</span>
+          <div id="event-category-pills" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- Date & Optional End Date -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[#6E5A4F] mb-1 font-medium" for="event-date-input">Date</label>
+            <input
+              id="event-date-input"
+              type="date"
+              required
+              class="w-full rounded-xl bg-white/80 border border-[#8C6D53]/20 px-2.5 py-2 tabular-nums text-[#2C211B]"
+            />
+          </div>
+          <div>
+            <label class="block text-[#6E5A4F] mb-1 font-medium" for="event-end-date-input">End Date (Optional)</label>
+            <input
+              id="event-end-date-input"
+              type="date"
+              class="w-full rounded-xl bg-white/80 border border-[#8C6D53]/20 px-2.5 py-2 tabular-nums text-[#2C211B]"
+            />
+          </div>
+        </div>
+
+        <!-- All-Day Toggle & Time / Commute Buffer -->
+        <div class="rounded-2xl bg-white/60 border border-[#8C6D53]/15 p-3.5 space-y-3">
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <input
+              id="event-allday-input"
+              type="checkbox"
+              onchange="toggleEventAllDay()"
+              class="w-4 h-4 rounded accent-[#8C583A]"
+            />
+            <span class="font-semibold text-[#2C211B]">All-Day Event</span>
+            <span class="text-[11px] text-[#6E5A4F]">(shifts Anchor paper if Block Time is on)</span>
+          </label>
+
+          <div id="event-time-fields" class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[#6E5A4F] mb-1 font-medium" for="event-start-input">Start Time</label>
+              <input
+                id="event-start-input"
+                type="time"
+                value="14:00"
+                class="w-full rounded-xl bg-white/85 border border-[#8C6D53]/20 px-2.5 py-2 tabular-nums text-[#2C211B]"
+              />
+            </div>
+            <div>
+              <label class="block text-[#6E5A4F] mb-1 font-medium" for="event-end-input">End Time</label>
+              <input
+                id="event-end-input"
+                type="time"
+                value="16:00"
+                class="w-full rounded-xl bg-white/85 border border-[#8C6D53]/20 px-2.5 py-2 tabular-nums text-[#2C211B]"
+              />
+            </div>
+            <div>
+              <label class="block text-[#6E5A4F] mb-1 font-medium" for="event-commute-input">Commute</label>
+              <select
+                id="event-commute-input"
+                class="w-full rounded-xl bg-white/85 border border-[#8C6D53]/20 px-2.5 py-2 text-[#2C211B]"
+              >
+                <option value="0">0m</option>
+                <option value="15">±15m</option>
+                <option value="30">±30m</option>
+                <option value="45">±45m</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scheduler Impact Toggle -->
+        <div class="rounded-2xl bg-white/60 border border-[#8C6D53]/15 p-3.5 space-y-2">
+          <span class="block text-[#6E5A4F] font-medium">Scheduler Impact</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              id="impact-block-btn"
+              onclick="setEventImpact('block')"
+              class="rounded-xl px-3 py-2 text-left border transition-all"
+            >
+              <div class="font-semibold">Block Time</div>
+              <div class="text-[10px] opacity-80">Auto-adjust schedule &amp; check clashes</div>
+            </button>
+            <button
+              type="button"
+              id="impact-soft-btn"
+              onclick="setEventImpact('soft')"
+              class="rounded-xl px-3 py-2 text-left border transition-all"
+            >
+              <div class="font-semibold">Soft Reminder</div>
+              <div class="text-[10px] opacity-80">Display only, don't shift papers</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional Subject Tag & Notes -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[#6E5A4F] mb-1 font-medium" for="event-subject-input">Subject Tag (Optional)</label>
+            <select
+              id="event-subject-input"
+              class="w-full rounded-xl bg-white/80 border border-[#8C6D53]/20 px-3 py-2 text-[#2C211B]"
+            >
+              <option value="">None</option>
+              <option value="M2">M2</option>
+              <option value="Physics">Physics</option>
+              <option value="Core Math">Core Math</option>
+              <option value="ICT">ICT</option>
+              <option value="Chemistry">Chemistry</option>
+              <option value="English">English</option>
+              <option value="Chinese">Chinese</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[#6E5A4F] mb-1 font-medium" for="event-notes-input">Notes (Optional)</label>
+            <input
+              id="event-notes-input"
+              type="text"
+              placeholder="Location, prep list..."
+              class="w-full rounded-xl bg-white/80 border border-[#8C6D53]/20 px-3 py-2 text-[#2C211B] focus:outline-none focus:border-[#8C583A]"
+            />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button
+            type="button"
+            id="event-delete-btn"
+            onclick="deleteEventFromModal()"
+            class="hidden rounded-xl bg-[#B84A39]/12 border border-[#B84A39]/30 px-3.5 py-2 font-semibold text-[#8A2E20] hover:bg-[#B84A39]/20"
+          >
+            Delete Event
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button
+              type="button"
+              onclick="closeEventModal()"
+              class="rounded-xl bg-white/70 border border-[#8C6D53]/20 px-4 py-2 font-medium text-[#6E5A4F]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="rounded-xl bg-[#8C583A] px-5 py-2 font-semibold text-[#FBF8F5] hover:bg-[#7A4B30]"
+            >
+              Save Event
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- ADD MOCK MODAL                                                    -->
+  <!-- ================================================================= -->
+  <div id="mock-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#2C211B]/25 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl bg-[#FBF8F5]/95 backdrop-blur-2xl border border-white/75 shadow-[0_20px_50px_rgb(92,64,51,0.16)] p-6 space-y-5 animate-slide-soft">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif-editorial text-2xl font-medium text-[#2C211B]">Add Mock Exam</h3>
+        <button
+          type="button"
+          onclick="closeMockModal()"
+          class="p-1.5 rounded-full text-[#6E5A4F] hover:bg-[#8C6D53]/10"
+          aria-label="Close modal"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="mock-form" onsubmit="handleAddMock(event)" class="space-y-4 text-xs">
+        <div>
+          <label class="block text-[#6E5A4F] mb-1 font-medium" for="mock-title-input">Mock Title</label>
+          <input
+            id="mock-title-input"
+            type="text"
+            required
+            placeholder="e.g., External Physics Mock"
+            class="w-full rounded-xl bg-white/80 border border-[#8C6D53]/20 px-3 py-2 text-[#2C211B] focus:outline-none focus:border-[#8C583A]"
+          />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[#6E5A4F] mb-1 font-medium" for="mock-subject-input">Subject</label>
+            <select
+              id="mock-subject-input"
+              class="w-full rounded-xl bg-white/80 border border-[#8C6D53]/20 px-3 py-2 text-[#2C211B]"
+            >
+              <option value="M2">M2</option>
+              <option value="Physics">Physics</option>
+              <option value="Core Math">Core Math</option>
+              <option value="ICT">ICT</option>
+              <option value="English">English</option>
+              <option value="Chemistry">Chemistry</option>
+              <option value="Chinese">Chinese</option>
+              <option value="CSD">CSD</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[#6E5A4F] mb-1 font-medium" for="mock-type-input">Type</label>
+            <select
+              id="mock-type-input"
+              class="w-full rounded-xl bg-white/80 border border-[#8C6D53]/20 px-3 py-2 text-[#2C211B]"
+            >
+              <option value="External">External</option>
+              <option value="School">School</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[#6E5A4F] mb-1 font-medium" for="mock-date-input">Date</label>
+            <input
+              id="mock-date-input"
+              type="date"
+              required
+              class="w-full rounded-xl bg-white/80 border border-[#8C6D53]/20 px-2.5 py-2 tabular-nums"
+            />
+          </div>
+          <div>
+            <label class="block text-[#6E5A4F] mb-1 font-medium" for="mock-start-input">Start</label>
+            <input
+              id="mock-start-input"
+              type="time"
+              value="09:00"
+              class="w-full rounded-xl bg-white/80 border border-[#8C6D53]/20 px-2.5 py-2 tabular-nums"
+            />
+          </div>
+          <div>
+            <label class="block text-[#6E5A4F] mb-1 font-medium" for="mock-end-input">End</label>
+            <input
+              id="mock-end-input"
+              type="time"
+              value="12:30"
+              class="w-full rounded-xl bg-white/80 border border-[#8C6D53]/20 px-2.5 py-2 tabular-nums"
+            />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onclick="closeMockModal()"
+            class="rounded-xl bg-white/70 border border-[#8C6D53]/20 px-4 py-2 font-medium text-[#6E5A4F]"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="rounded-xl bg-[#8C583A] px-5 py-2 font-semibold text-[#FBF8F5] hover:bg-[#7A4B30]"
+          >
+            Save Mock
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Subtle Warm Toast -->
+  <div
+    id="toast-box"
+    class="hidden fixed bottom-6 right-6 z-50 rounded-2xl bg-[#2C211B]/90 backdrop-blur-md px-4 py-3 text-xs font-medium text-[#F5EFEA] shadow-xl border border-white/15"
+  ></div>
+
+  <!-- ================================================================= -->
+  <!-- VANILLA JAVASCRIPT ENGINE & UI RENDERER                           -->
+  <!-- ================================================================= -->
+  <script>
+    // =========================================================================
+    // 1. PURE LOCAL YYYY-MM-DD DATE UTILITIES (ZERO UTC DRIFT)
+    // =========================================================================
+    function parseYMD(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d, 12, 0, 0);
+    }
+    function formatYMD(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    function addDays(ymd, days) {
+      const dt = parseYMD(ymd);
+      dt.setDate(dt.getDate() + days);
+      return formatYMD(dt);
+    }
+    function diffDays(ymdA, ymdB) {
+      return Math.round((parseYMD(ymdB) - parseYMD(ymdA)) / 86400000);
+    }
+    function getDOW(ymd) {
+      return parseYMD(ymd).getDay(); // 0=Sun..6=Sat
+    }
+    function getMondayOfWeek(ymd) {
+      const dow = getDOW(ymd);
+      return addDays(ymd, dow === 0 ? -6 : 1 - dow);
+    }
+    function toMinutes(hhmm) {
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    }
+    function timesOverlap(s1, e1, s2, e2) {
+      return toMinutes(s1) < toMinutes(e2) && toMinutes(s2) < toMinutes(e1);
+    }
+    function addMinsToHHMM(hhmm, mins) {
+      const total = Math.max(0, Math.min(23 * 60 + 59, toMinutes(hhmm) + mins));
+      const h = String(Math.floor(total / 60)).padStart(2, '0');
+      const m = String(total % 60).padStart(2, '0');
+      return `${h}:${m}`;
+    }
+    function minsToHHMM(total) {
+      const clamped = Math.max(0, Math.min(23 * 60 + 59, total));
+      const h = String(Math.floor(clamped / 60)).padStart(2, '0');
+      const m = String(clamped % 60).padStart(2, '0');
+      return `${h}:${m}`;
+    }
+    function findFreeSlot(blockedIntervals, durationMins, preferredHHMM, fullDay) {
+      const dayStart = fullDay ? 9 * 60 + 30 : 16 * 60 + 30;
+      const dayEnd = 22 * 60 + 30;
+      const pref = toMinutes(preferredHHMM);
+
+      const isFree = (s) => {
+        const e = s + durationMins;
+        if (s < dayStart || e > dayEnd) return false;
+        return !blockedIntervals.some((b) => s < b.end && b.start < e);
+      };
+
+      if (isFree(pref)) return minsToHHMM(pref);
+      for (let t = dayStart; t <= dayEnd - durationMins; t += 15) {
+        if (isFree(t)) return minsToHHMM(t);
+      }
+      return preferredHHMM;
+    }
+    function formatShortDate(ymd) {
+      const dt = parseYMD(ymd);
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${months[dt.getMonth()]} ${dt.getDate()}`;
+    }
+    function formatDuration(mins) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      if (h === 0) return `${m}m`;
+      if (m === 0) return `${h}h`;
+      return `${h}h ${m}m`;
+    }
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const MONTH_NAMES = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    const ALL_YEARS = [2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
+    const STUDY_LEAVE_START = '2027-01-15';
+    const TODAY_REF = '2026-12-18';
+    const STORAGE_KEY = 'dse_js4472_serif_glass_v1';
+
+    // =========================================================================
+    // 2. STATIC DOMAIN CONFIG — SUBJECTS, EARTHY TINTS, TUTORS, OFFICIAL DSE
+    // =========================================================================
+    const SUBJECTS = {
+      M2: {
+        name: 'M2',
+        tier: 1,
+        weight: '×1.75',
+        target: '5→5*',
+        quota: 2,
+        quotaLabel: '2 papers/wk',
+        share: 30,
+        maxLimit: 38,
+        dseDate: '2027-04-23',
+        paperMins: 150,
+        weakSpots: ['Vectors (3D geometry)', 'Matrices & 3×3 systems', 'Hard Integration'],
+        tint: 'bg-[#C87D55]/20 border-[#C87D55]/35 text-[#6D3B22]',
+        bar: 'bg-[#C87D55]',
+        dot: 'bg-[#C87D55]'
+      },
+      Physics: {
+        name: 'Physics',
+        tier: 1,
+        weight: '×1.75',
+        target: '5*',
+        quota: 2,
+        quotaLabel: '2 papers/wk',
+        share: 25,
+        maxLimit: 33,
+        dseDate: '2027-04-21',
+        paperMins: 150,
+        weakSpots: ['Hard Mechanics (FBD)', 'Complex Circuits'],
+        tint: 'bg-[#8A9A86]/20 border-[#8A9A86]/35 text-[#374835]',
+        bar: 'bg-[#8A9A86]',
+        dot: 'bg-[#8A9A86]'
+      },
+      'Core Math': {
+        name: 'Core Math',
+        tier: 1,
+        weight: '×1.75',
+        target: '5*→5**',
+        quota: 1,
+        quotaLabel: '1 paper/wk',
+        share: 15,
+        maxLimit: 23,
+        dseDate: '2027-04-12',
+        paperMins: 135,
+        weakSpots: ['Sec B Coordinate Geometry'],
+        tint: 'bg-[#C4A47C]/25 border-[#B59265]/40 text-[#5C4426]',
+        bar: 'bg-[#C4A47C]',
+        dot: 'bg-[#C4A47C]'
+      },
+      ICT: {
+        name: 'ICT',
+        tier: 2,
+        weight: '×1.25',
+        target: '5*',
+        quota: 1,
+        quotaLabel: '1 paper/wk',
+        share: 12,
+        maxLimit: 20,
+        dseDate: '2027-04-17',
+        paperMins: 120,
+        weakSpots: ['Hard Elective C (tracing/edge cases)'],
+        tint: 'bg-[#9E8B7E]/20 border-[#8C7769]/35 text-[#4A3B32]',
+        bar: 'bg-[#9E8B7E]',
+        dot: 'bg-[#9E8B7E]'
+      },
+      English: {
+        name: 'English',
+        tier: 2,
+        weight: '×1.0',
+        target: '5*',
+        quota: 1,
+        quotaLabel: 'Maintenance',
+        share: 5,
+        maxLimit: 16,
+        dseDate: '2027-04-10',
+        paperMins: 60,
+        weakSpots: ['Paper 1/3 timing maintenance'],
+        tint: 'bg-[#C99B93]/20 border-[#B8847B]/35 text-[#633B35]',
+        bar: 'bg-[#C99B93]',
+        dot: 'bg-[#C99B93]'
+      },
+      Chemistry: {
+        name: 'Chemistry',
+        tier: 3,
+        weight: '×1.25',
+        target: '4–5',
+        quota: 0.5,
+        quotaLabel: '1 paper/2 wks',
+        share: 8,
+        maxLimit: 14,
+        dseDate: '2027-04-15',
+        paperMins: 120,
+        weakSpots: ['Titration mole calcs', 'Enthalpy & Hess Law'],
+        tint: 'bg-[#B89F8D]/25 border-[#A68B78]/40 text-[#544033]',
+        bar: 'bg-[#B89F8D]',
+        dot: 'bg-[#B89F8D]'
+      },
+      Chinese: {
+        name: 'Chinese',
+        tier: 3,
+        weight: '×1.0',
+        target: '4',
+        quota: 1,
+        quotaLabel: 'Maintenance',
+        share: 5,
+        maxLimit: 16,
+        dseDate: '2027-04-08',
+        paperMins: 45,
+        weakSpots: ['Set texts & Paper 2 essay structure'],
+        tint: 'bg-[#D6C7B8]/30 border-[#BFA995]/40 text-[#594A3E]',
+        bar: 'bg-[#D6C7B8]',
+        dot: 'bg-[#D6C7B8]'
+      },
+      CSD: {
+        name: 'CSD',
+        tier: 3,
+        weight: 'Attained',
+        target: 'Attained',
+        quota: 0,
+        quotaLabel: 'Attained only',
+        share: 0,
+        maxLimit: 5,
+        dseDate: '2027-04-13',
+        paperMins: 30,
+        weakSpots: ['Attained only'],
+        tint: 'bg-[#D6C7B8]/30 border-[#BFA995]/40 text-[#594A3E]',
+        bar: 'bg-[#D6C7B8]',
+        dot: 'bg-[#D6C7B8]'
+      }
+    };
+
+    const EVENT_CATEGORIES = {
+      personal: {
+        id: 'personal',
+        label: 'Personal / Blocked',
+        tint: 'bg-[#C87D55]/20 border-[#C87D55]/35 text-[#6D3B22]',
+        pill: 'bg-[#C87D55]/20 text-[#6D3B22]'
+      },
+      school: {
+        id: 'school',
+        label: 'School / JUPAS',
+        tint: 'bg-[#8C583A]/18 border-[#8C583A]/35 text-[#66391F]',
+        pill: 'bg-[#8C583A]/20 text-[#66391F]'
+      },
+      study: {
+        id: 'study',
+        label: 'Extra Study / Tutor',
+        tint: 'bg-[#8A9A86]/22 border-[#8A9A86]/40 text-[#374835]',
+        pill: 'bg-[#8A9A86]/25 text-[#374835]'
+      },
+      reminder: {
+        id: 'reminder',
+        label: 'Reminder / Milestone',
+        tint: 'bg-[#B89F8D]/26 border-[#A68B78]/40 text-[#544033]',
+        pill: 'bg-[#B89F8D]/30 text-[#544033]'
+      }
+    };
+
+    const TUTORS = [
+      { dow: 1, subject: 'M2', classTime: '18:30–20:00', hardStart: '17:50', hardEnd: '20:40', endsAfter: '2027-04-23' },
+      { dow: 3, subject: 'Chemistry', classTime: '18:30–20:00', hardStart: '17:50', hardEnd: '20:40', endsAfter: '2027-04-15' },
+      { dow: 6, subject: 'Core Math', classTime: '19:00–22:00', hardStart: '18:40', hardEnd: '22:20', endsAfter: '2027-04-12' },
+      { dow: 0, subject: 'Physics', classTime: '17:00–20:00', hardStart: '16:20', hardEnd: '20:40', endsAfter: '2027-04-21' }
+    ];
+
+    const OFFICIAL_DSE = [
+      {
+        date: '2027-04-08',
+        subject: 'Chinese',
+        papers: [
+          { name: 'Chinese Paper 1', start: '08:30', end: '10:00' },
+          { name: 'Chinese Paper 2', start: '10:45', end: '13:00' }
+        ]
+      },
+      {
+        date: '2027-04-09',
+        subject: 'English',
+        papers: [
+          { name: 'English Paper 1', start: '08:30', end: '10:00' },
+          { name: 'English Paper 2', start: '11:00', end: '13:00' }
+        ]
+      },
+      {
+        date: '2027-04-10',
+        subject: 'English',
+        papers: [
+          {
+            name: 'English Paper 3 (Listening & IS)',
+            start: '09:15',
+            end: '12:10',
+            note: 'Report 08:30 (Radio/IR) or 08:45 (PA/USB/PC)'
+          }
+        ]
+      },
+      {
+        date: '2027-04-12',
+        subject: 'Core Math',
+        papers: [
+          { name: 'Math Compulsory Paper 1', start: '08:30', end: '10:45' },
+          { name: 'Math Compulsory Paper 2', start: '11:30', end: '12:45' }
+        ]
+      },
+      {
+        date: '2027-04-13',
+        subject: 'CSD',
+        papers: [{ name: 'Citizenship & Social Development', start: '08:30', end: '10:30' }]
+      },
+      {
+        date: '2027-04-15',
+        subject: 'Chemistry',
+        papers: [
+          { name: 'Chemistry Paper 1', start: '08:30', end: '11:00' },
+          { name: 'Chemistry Paper 2', start: '11:45', end: '12:45' }
+        ]
+      },
+      {
+        date: '2027-04-17',
+        subject: 'ICT',
+        papers: [
+          { name: 'ICT Paper 1', start: '08:30', end: '10:30' },
+          { name: 'ICT Paper 2', start: '11:15', end: '12:45' }
+        ]
+      },
+      {
+        date: '2027-04-21',
+        subject: 'Physics',
+        papers: [
+          { name: 'Physics Paper 1', start: '08:30', end: '11:00' },
+          { name: 'Physics Paper 2', start: '11:45', end: '12:45' }
+        ]
+      },
+      {
+        date: '2027-04-23',
+        subject: 'M2',
+        papers: [{ name: 'Math Extended Part (M2)', start: '08:30', end: '11:00' }]
+      }
+    ];
+
+    const DEFAULT_MOCKS = [
+      { id: 'm1', date: '2026-12-20', title: 'Brian Lee Physics Mock', subject: 'Physics', type: 'External', start: '09:00', end: '13:00' },
+      { id: 'm2', date: '2026-12-21', title: 'Chemistry Pre-Mock', subject: 'Chemistry', type: 'School', start: '08:40', end: '12:40' },
+      { id: 'm3', date: '2026-12-29', title: 'LearnSmart Core Math Mock', subject: 'Core Math', type: 'External', start: '08:30', end: '12:30' },
+      { id: 'm4', date: '2027-01-16', title: '林溢欣 (YY Lam) Chinese Mock', subject: 'Chinese', type: 'External', start: '14:45', end: '19:00' },
+      { id: 'm5', date: '2027-01-18', title: 'School Mock — Chinese I & II', subject: 'Chinese', type: 'School', start: '08:40', end: '12:55' },
+      { id: 'm6', date: '2027-01-19', title: 'School Mock — English I, II & Oral', subject: 'English', type: 'School', start: '08:40', end: '16:10' },
+      { id: 'm7', date: '2027-01-25', title: 'School Mock — English III', subject: 'English', type: 'School', start: '08:40', end: '10:40' },
+      { id: 'm8', date: '2027-01-26', title: 'School Mock — Core Math I & II', subject: 'Core Math', type: 'School', start: '08:40', end: '12:40' },
+      { id: 'm9', date: '2027-01-27', title: 'School Mock — CSD', subject: 'CSD', type: 'School', start: '08:40', end: '10:40' },
+      { id: 'm10', date: '2027-01-28', title: 'School Mock — Chemistry I & II', subject: 'Chemistry', type: 'School', start: '08:40', end: '12:40' },
+      { id: 'm11', date: '2027-02-02', title: 'School Mock — Physics I & II', subject: 'Physics', type: 'School', start: '08:40', end: '12:40' },
+      { id: 'm12', date: '2027-02-11', title: 'Leo Sir Core Math Mock', subject: 'Core Math', type: 'External', start: '09:30', end: '13:30' },
+      { id: 'm13', date: '2027-02-17', title: 'School Mock — ICT I & II', subject: 'ICT', type: 'School', start: '08:40', end: '12:40' },
+      { id: 'm14', date: '2027-02-22', title: 'School Mock — M2', subject: 'M2', type: 'School', start: '08:40', end: '11:10' }
+    ];
+
+    function getDefaultState() {
+      return {
+        energyMode: 'Normal',
+        mocks: JSON.parse(JSON.stringify(DEFAULT_MOCKS)),
+        customEvents: [],
+        engSpeaking: null,
+        papersDone: {
+          M2: [2012],
+          Physics: [2012, 2013],
+          'Core Math': [2012, 2013, 2014, 2015, 2016, 2017, 2018],
+          ICT: [2012],
+          English: [...ALL_YEARS],
+          Chemistry: [2012, 2013],
+          Chinese: [2012, 2013, 2014, 2015, 2016, 2017, 2018]
+        },
+        completedTasks: {},
+        delayedReviews: [],
+        cookedDates: {}
+      };
+    }
+
+    // =========================================================================
+    // 3. RUNTIME STATE & PERSISTENCE
+    // =========================================================================
+    let appState = loadState();
+    let activeView = 'week'; // 'week' | 'month' | 'matrix'
+    let weekMonday = getMondayOfWeek(TODAY_REF);
+    let focusedDate = TODAY_REF;
+    let monthYear = 2026;
+    let monthIdx = 11; // Dec 2026
+    let cachedSchedule = {};
+    let toastTimer = null;
+    let modalEventCategory = 'personal';
+    let modalEventImpact = 'block';
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return { ...getDefaultState(), ...JSON.parse(saved) };
+      } catch (e) {
+        // Fallback safely if localStorage is restricted
+      }
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+    }
+
+    // =========================================================================
+    // 4. DETERMINISTIC 5-MODE AUTO-SCHEDULING ENGINE
+    // =========================================================================
+    function getHolidayLabel(ymd) {
+      if (ymd >= '2027-01-30' && ymd <= '2027-02-01') return 'Parent-Teacher Conf.';
+      if (ymd >= '2027-02-04' && ymd <= '2027-02-14') return 'Lunar New Year';
+      if (ymd === '2027-05-04') return 'Official DSE Reserve Day';
+      return null;
+    }
+
+    function isFullDayCapacity(ymd) {
+      const dow = getDOW(ymd);
+      return ymd >= STUDY_LEAVE_START || dow === 0 || dow === 6 || !!getHolidayLabel(ymd);
+    }
+
+    function getTutorForDate(ymd) {
+      const dow = getDOW(ymd);
+      const t = TUTORS.find((x) => x.dow === dow);
+      if (!t || ymd > t.endsAfter) return null;
+      return t;
+    }
+
+    function getDseForDate(ymd, engSpeaking) {
+      const d = OFFICIAL_DSE.find((x) => x.date === ymd);
+      if (d) return d;
+      if (engSpeaking && engSpeaking.date === ymd) {
+        return {
+          date: ymd,
+          subject: 'English',
+          papers: [{ name: 'English Paper 4 (Speaking)', start: engSpeaking.start, end: engSpeaking.end }]
+        };
+      }
+      return null;
+    }
+
+    function buildSchedule(state) {
+      const plan = {};
+      const startYMD = '2026-12-14';
+      const endYMD = '2027-05-09';
+
+      const paperQueue = {};
+      ['M2', 'Physics', 'Core Math', 'ICT', 'Chemistry'].forEach((sub) => {
+        const doneSet = new Set(state.papersDone[sub] || []);
+        paperQueue[sub] = ALL_YEARS.filter((yr) => !doneSet.has(yr));
+      });
+
+      const lastSeen = {
+        M2: startYMD,
+        Physics: startYMD,
+        'Core Math': startYMD,
+        ICT: startYMD,
+        English: startYMD
+      };
+      let lastAnchorSubject = null;
+
+      let weekMon = startYMD;
+      let weekIdx = 0;
+
+      while (weekMon <= endYMD) {
+        weekIdx += 1;
+        const wDates = Array.from({ length: 7 }, (_, i) => addDays(weekMon, i));
+
+        const weeklyQuota = {
+          M2: 2,
+          Physics: 2,
+          'Core Math': 1,
+          ICT: 1,
+          English: 1,
+          Chemistry: weekIdx % 2 === 1 ? 1 : 0,
+          Chinese: 1
+        };
+        const weeklyUsed = {
+          M2: 0,
+          Physics: 0,
+          'Core Math': 0,
+          ICT: 0,
+          English: 0,
+          Chemistry: 0,
+          Chinese: 0
+        };
+
+        Object.keys(weeklyQuota).forEach((sub) => {
+          if (weekMon > SUBJECTS[sub].dseDate) weeklyQuota[sub] = 0;
+        });
+
+        // Deduct mocks occurring this week from subject quotas
+        wDates.forEach((d) => {
+          state.mocks
+            .filter((m) => m.date === d)
+            .forEach((m) => {
+              if (weeklyUsed[m.subject] !== undefined) weeklyUsed[m.subject] += 1;
+            });
+        });
+
+        wDates.forEach((ymd) => {
+          const dse = getDseForDate(ymd, state.engSpeaking);
+          const mocks = state.mocks.filter((m) => m.date === ymd);
+          const dayEvents = (state.customEvents || []).filter(
+            (ev) => ev.date <= ymd && (ev.endDate || ev.date) >= ymd
+          );
+          const tutor = getTutorForDate(ymd);
+          const tomorrow = addDays(ymd, 1);
+          const tmrDse = getDseForDate(tomorrow, state.engSpeaking);
+          const tmrMocks = state.mocks.filter((m) => m.date === tomorrow);
+          const holiday = getHolidayLabel(ymd);
+          const fullDay = isFullDayCapacity(ymd);
+          const isCooked = !!state.cookedDates[ymd];
+          const isSurvival = state.energyMode === 'Survival';
+
+          let mode = 'A';
+          if (dse) mode = 'E';
+          else if (mocks.length > 0) mode = 'D';
+          else if (tmrDse || tmrMocks.length > 0) mode = 'C';
+          else if (tutor) mode = 'B';
+
+          // Build hard-blocked intervals (Tutors, Mocks, DSE, and Block-Time Custom Events)
+          const blockedIntervals = [];
+          if (dse) {
+            dse.papers.forEach((p) => blockedIntervals.push({ start: toMinutes(p.start), end: toMinutes(p.end) }));
+          }
+          mocks.forEach((m) => blockedIntervals.push({ start: toMinutes(m.start), end: toMinutes(m.end) }));
+          if (tutor) {
+            blockedIntervals.push({ start: toMinutes(tutor.hardStart), end: toMinutes(tutor.hardEnd) });
+          }
+
+          let customEventBlockedMins = 0;
+          let customEventAllDayBlock = false;
+          const clashes = [];
+
+          dayEvents.forEach((ev) => {
+            if (ev.impact !== 'block') return;
+            if (ev.allDay) {
+              customEventAllDayBlock = true;
+              if (tutor) {
+                clashes.push(`All-day event "${ev.title}" overlaps ${tutor.subject} Tutor (${tutor.hardStart}–${tutor.hardEnd})`);
+              }
+              mocks.forEach((m) => {
+                clashes.push(`All-day event "${ev.title}" overlaps ${m.title} (${m.start}–${m.end})`);
+              });
+              if (dse) {
+                clashes.push(`All-day event "${ev.title}" falls on Official ${dse.subject} DSE Day`);
+              }
+            } else {
+              const buf = Number(ev.commute || 0);
+              const evHardStart = addMinsToHHMM(ev.start, -buf);
+              const evHardEnd = addMinsToHHMM(ev.end, buf);
+              const sMin = toMinutes(evHardStart);
+              const eMin = toMinutes(evHardEnd);
+              blockedIntervals.push({ start: sMin, end: eMin });
+              customEventBlockedMins += Math.max(0, eMin - sMin);
+
+              if (tutor && timesOverlap(evHardStart, evHardEnd, tutor.hardStart, tutor.hardEnd)) {
+                clashes.push(`"${ev.title}" (${evHardStart}–${evHardEnd}) overlaps ${tutor.subject} Tutor (${tutor.hardStart}–${tutor.hardEnd})`);
+              }
+              mocks.forEach((m) => {
+                if (timesOverlap(evHardStart, evHardEnd, m.start, m.end)) {
+                  clashes.push(`"${ev.title}" (${evHardStart}–${evHardEnd}) overlaps ${m.title} (${m.start}–${m.end})`);
+                }
+              });
+              if (dse) {
+                dse.papers.forEach((p) => {
+                  if (timesOverlap(evHardStart, evHardEnd, p.start, p.end)) {
+                    clashes.push(`"${ev.title}" (${evHardStart}–${evHardEnd}) overlaps Official ${p.name} (${p.start}–${p.end})`);
+                  }
+                });
+              }
+            }
+          });
+
+          const customBlocksAnchor = customEventAllDayBlock || customEventBlockedMins > 270;
+
+          if (tutor) {
+            mocks.forEach((m) => {
+              if (timesOverlap(m.start, m.end, tutor.hardStart, tutor.hardEnd)) {
+                clashes.push(
+                  `${m.title} (${m.start}–${m.end}) overlaps ${tutor.subject} Tutor commute (${tutor.hardStart}–${tutor.hardEnd})`
+                );
+              }
+            });
+            if (
+              state.engSpeaking &&
+              state.engSpeaking.date === ymd &&
+              timesOverlap(state.engSpeaking.start, state.engSpeaking.end, tutor.hardStart, tutor.hardEnd)
+            ) {
+              clashes.push(
+                `English Speaking (${state.engSpeaking.start}–${state.engSpeaking.end}) overlaps ${tutor.subject} Tutor (${tutor.hardStart}–${tutor.hardEnd})`
+              );
+            }
+          }
+
+          const tasks = [];
+          const pushTask = (task) => {
+            const safeTime = findFreeSlot(blockedIntervals, task.mins, task.time, fullDay);
+            task.time = safeTime;
+            blockedIntervals.push({ start: toMinutes(safeTime), end: toMinutes(safeTime) + task.mins });
+            tasks.push(task);
+          };
+
+          const pickAnchor = () => {
+            if (ymd >= '2027-04-08' && ymd <= '2027-04-23') {
+              const nextExam = OFFICIAL_DSE.find((x) => x.date > ymd);
+              return nextExam ? { subject: nextExam.subject, isSprint: true, starved: false } : null;
+            }
+            if (ymd > '2027-04-23') return null;
+
+            const tier12 = ['M2', 'Physics', 'Core Math', 'ICT'].filter((s) => ymd <= SUBJECTS[s].dseDate);
+            for (const sub of tier12) {
+              if (diffDays(lastSeen[sub], ymd) >= 4 && weeklyUsed[sub] < weeklyQuota[sub]) {
+                return { subject: sub, isSprint: false, starved: true };
+              }
+            }
+
+            const priority = ['M2', 'Physics', 'Core Math', 'ICT', 'English', 'Chemistry', 'Chinese'];
+            for (const sub of priority) {
+              if (ymd > SUBJECTS[sub].dseDate) continue;
+              if (weeklyUsed[sub] < weeklyQuota[sub] && sub !== lastAnchorSubject) {
+                return { subject: sub, isSprint: false, starved: false };
+              }
+            }
+            for (const sub of priority) {
+              if (ymd > SUBJECTS[sub].dseDate) continue;
+              if (weeklyUsed[sub] < weeklyQuota[sub]) {
+                return { subject: sub, isSprint: false, starved: false };
+              }
+            }
+            return null;
+          };
+
+          const makeAnchorTask = (pick, startTime) => {
+            const sub = pick.subject;
+            const info = SUBJECTS[sub];
+            if (pick.isSprint) {
+              return {
+                id: `${ymd}-sprint-${sub}`,
+                kind: 'Anchor',
+                subject: sub,
+                title: `${sub} DSE Final Sprint`,
+                detail: `Targeted error-log & ${info.weakSpots[0]}`,
+                time: startTime,
+                mins: isSurvival ? 45 : 120,
+                badge: 'DSE Sprint'
+              };
+            }
+            if (isSurvival) {
+              return {
+                id: `${ymd}-surv-${sub}`,
+                kind: 'Anchor',
+                subject: sub,
+                title: `${sub} Survival Block`,
+                detail: info.weakSpots[0],
+                time: startTime,
+                mins: 45,
+                badge: pick.starved ? '4d Starvation' : 'Survival'
+              };
+            }
+            if (paperQueue[sub] && paperQueue[sub].length > 0) {
+              const yr = paperQueue[sub].shift();
+              return {
+                id: `${ymd}-paper-${sub}-${yr}`,
+                kind: 'Anchor',
+                subject: sub,
+                paperYear: yr,
+                title: `${sub} ${yr} Full Past Paper`,
+                detail: 'Strictly timed + marking-scheme review',
+                time: startTime,
+                mins: info.paperMins,
+                badge: pick.starved ? '4d Starvation' : null
+              };
+            }
+            return {
+              id: `${ymd}-maint-${sub}`,
+              kind: 'Anchor',
+              subject: sub,
+              title: `${sub} Timed Section & Weak-Spot Drill`,
+              detail: info.weakSpots[0],
+              time: startTime,
+              mins: info.paperMins,
+              badge: pick.starved ? '4d Starvation' : null
+            };
+          };
+
+          if (ymd >= '2026-12-18' && ymd <= '2027-04-23') {
+            if (isCooked && mode !== 'E' && mode !== 'D') {
+              pushTask({
+                id: `${ymd}-cooked`,
+                kind: 'Micro',
+                subject: 'M2',
+                title: 'Rest & Light Error-Log Skim',
+                detail: 'Anchor shifted to next open slot. Zero guilt.',
+                time: '20:30',
+                mins: 20,
+                badge: 'Shifted'
+              });
+            } else if (mode === 'E') {
+              const nextExam = OFFICIAL_DSE.find((x) => x.date > ymd);
+              if (nextExam) {
+                pushTask({
+                  id: `${ymd}-postdse-${nextExam.subject}`,
+                  kind: 'Micro',
+                  subject: nextExam.subject,
+                  title: `Recovery + Light ${nextExam.subject} Formula Skim`,
+                  detail: `Prep for ${formatShortDate(nextExam.date)} DSE`,
+                  time: '15:30',
+                  mins: 45
+                });
+              }
+            } else if (mode === 'D') {
+              const mainMock = mocks[0];
+              pushTask({
+                id: `${ymd}-mocklog-${mainMock.subject}`,
+                kind: 'Anchor',
+                subject: mainMock.subject,
+                title: `Log ${mainMock.subject} Mock Mistakes`,
+                detail: 'Categorize: Concept gap vs Setup vs Careless slip',
+                time: '15:30',
+                mins: 50
+              });
+              if (!isSurvival) {
+                pushTask({
+                  id: `${ymd}-mockmicro`,
+                  kind: 'Micro',
+                  subject: 'M2',
+                  title: 'Light Trigger-Sheet Review',
+                  detail: 'M2 Integration / Physics FBD checklist (no full paper)',
+                  time: '21:00',
+                  mins: 30
+                });
+              }
+              if (lastSeen[mainMock.subject] !== undefined) lastSeen[mainMock.subject] = ymd;
+            } else if (mode === 'C') {
+              const nextObj = tmrDse || tmrMocks[0];
+              const nextSub = nextObj.subject;
+              const isTier3 = SUBJECTS[nextSub].tier === 3;
+              pushTask({
+                id: `${ymd}-preexam-${nextSub}`,
+                kind: 'Anchor',
+                subject: nextSub,
+                title: isTier3 ? `${nextSub} Pre-Mock Cap (50m Max)` : `${nextSub} T-1 Error-Log Refresh`,
+                detail: isTier3
+                  ? 'Hard-capped to protect M2 & Physics quotas'
+                  : SUBJECTS[nextSub].weakSpots[0],
+                time: fullDay ? '10:00' : '17:00',
+                mins: isTier3 ? 50 : 90,
+                badge: isTier3 ? 'Tier 3 Cap' : 'T-1 Refresh'
+              });
+              if (lastSeen[nextSub] !== undefined) lastSeen[nextSub] = ymd;
+
+              if (isTier3 && fullDay && !isSurvival && !customBlocksAnchor) {
+                const pick = pickAnchor();
+                if (pick) {
+                  pushTask(makeAnchorTask(pick, '13:30'));
+                  weeklyUsed[pick.subject] += 1;
+                  lastAnchorSubject = pick.subject;
+                  if (lastSeen[pick.subject] !== undefined) lastSeen[pick.subject] = ymd;
+                }
+              }
+            } else if (mode === 'B') {
+              if (fullDay && !isSurvival && !customBlocksAnchor) {
+                const pick = pickAnchor();
+                if (pick) {
+                  pushTask(makeAnchorTask(pick, '10:00'));
+                  weeklyUsed[pick.subject] += 1;
+                  lastAnchorSubject = pick.subject;
+                  if (lastSeen[pick.subject] !== undefined) lastSeen[pick.subject] = ymd;
+                }
+              }
+              pushTask({
+                id: `${ymd}-tutorpre-${tutor.subject}`,
+                kind: 'Micro',
+                subject: tutor.subject,
+                title: `Pre-Tutor: Flag 3–5 Stuck ${tutor.subject} Qs`,
+                detail: `Ready before ${tutor.hardStart} commute`,
+                time: fullDay ? '15:00' : '16:45',
+                mins: 30
+              });
+              if (!isSurvival) {
+                pushTask({
+                  id: `${ymd}-tutorpost-${tutor.subject}`,
+                  kind: 'Micro',
+                  subject: tutor.subject,
+                  title: `Post-Tutor: Redo ${tutor.subject} Qs Cold`,
+                  detail: 'Re-solve without notes to lock in method',
+                  time: '21:00',
+                  mins: 35
+                });
+              }
+              if (lastSeen[tutor.subject] !== undefined) lastSeen[tutor.subject] = ymd;
+            } else {
+              if (!customBlocksAnchor) {
+                const pick = pickAnchor();
+                if (pick) {
+                  pushTask(makeAnchorTask(pick, fullDay ? '10:00' : '17:00'));
+                  weeklyUsed[pick.subject] += 1;
+                  lastAnchorSubject = pick.subject;
+                  if (lastSeen[pick.subject] !== undefined) lastSeen[pick.subject] = ymd;
+                }
+              }
+              if (!isSurvival) {
+                const microSub =
+                  lastAnchorSubject === 'M2' ? 'Core Math' : lastAnchorSubject === 'Physics' ? 'ICT' : 'M2';
+                if (ymd <= SUBJECTS[microSub].dseDate) {
+                  pushTask({
+                    id: `${ymd}-micro-${microSub}`,
+                    kind: 'Micro',
+                    subject: microSub,
+                    title: `${microSub} Weak-Spot Drill (2–3 Qs)`,
+                    detail: SUBJECTS[microSub].weakSpots[0],
+                    time: fullDay ? '15:30' : '20:30',
+                    mins: state.energyMode === 'Full' ? 45 : 35
+                  });
+                }
+              }
+            }
+
+            // Inject Delayed Error Reviews scheduled for this date
+            state.delayedReviews
+              .filter((r) => r.targetDate === ymd)
+              .forEach((r) => {
+                pushTask({
+                  id: r.id,
+                  kind: 'Review',
+                  subject: r.subject,
+                  title: `Delayed Error Redo: ${r.title}`,
+                  detail: '2-day spaced recall — re-attempt failed Qs cold',
+                  time: '21:15',
+                  mins: 30,
+                  badge: 'Error Redo'
+                });
+              });
+          }
+
+          plan[ymd] = {
+            date: ymd,
+            mode,
+            dse,
+            mocks,
+            customEvents: dayEvents,
+            tutor,
+            holiday,
+            fullDay,
+            isCooked,
+            clashes,
+            tasks,
+            weeklyQuota: { ...weeklyQuota },
+            weeklyUsed: { ...weeklyUsed }
+          };
+        });
+
+        wDates.forEach((ymd) => {
+          plan[ymd].weeklyUsed = { ...weeklyUsed };
+        });
+
+        weekMon = addDays(weekMon, 7);
+      }
+
+      return plan;
+    }
+
+    // =========================================================================
+    // 5. RENDER FUNCTIONS
+    // =========================================================================
+    function renderAll(preserveCarouselScroll = false) {
+      const carousel = document.getElementById('week-carousel');
+      const prevScroll = preserveCarouselScroll && carousel ? carousel.scrollLeft : null;
+
+      cachedSchedule = buildSchedule(appState);
+      renderHeader();
+      renderClashBanner();
+
+      document.getElementById('view-week').classList.toggle('hidden', activeView !== 'week');
+      document.getElementById('view-month').classList.toggle('hidden', activeView !== 'month');
+      document.getElementById('view-matrix').classList.toggle('hidden', activeView !== 'matrix');
+
+      if (activeView === 'week') {
+        renderWeekView();
+        if (prevScroll !== null && carousel) {
+          carousel.scrollLeft = prevScroll;
+        }
+      } else if (activeView === 'month') {
+        renderMonthView();
+      } else if (activeView === 'matrix') {
+        renderMatrixView();
+      }
+    }
+
+    function renderHeader() {
+      // Live Countdowns
+      document.getElementById('countdown-strip').innerHTML = `
+        <span>Core Block: <strong class="text-[#2C211B]">${diffDays(TODAY_REF, '2027-04-08')}d</strong></span>
+        <span class="opacity-40">·</span>
+        <span>Physics: <strong class="text-[#374835]">${diffDays(TODAY_REF, '2027-04-21')}d</strong></span>
+        <span class="opacity-40">·</span>
+        <span>M2: <strong class="text-[#6D3B22]">${diffDays(TODAY_REF, '2027-04-23')}d</strong></span>
+        <span class="opacity-40">·</span>
+        <span>Results: <strong class="text-[#2C211B]">${diffDays(TODAY_REF, '2027-07-14')}d</strong></span>
+      `;
+
+      // 3-View Segmented Switcher
+      ['week', 'month', 'matrix'].forEach((id) => {
+        const btn = document.getElementById(`nav-btn-${id}`);
+        if (activeView === id) {
+          btn.className = 'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 bg-[#8C583A] text-[#FBF8F5] shadow-sm';
+        } else {
+          btn.className = 'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition-all duration-200 text-[#6E5A4F] hover:text-[#2C211B] hover:bg-white/60';
+        }
+      });
+
+      // Energy Mode Toggle
+      ['Full', 'Normal', 'Survival'].forEach((mode) => {
+        const btn = document.getElementById(`energy-${mode}`);
+        if (appState.energyMode === mode) {
+          btn.className = 'rounded-lg px-3 py-1 font-medium transition-all bg-[#2C211B] text-[#F5EFEA] shadow-sm';
+        } else {
+          btn.className = 'rounded-lg px-3 py-1 font-medium transition-all text-[#6E5A4F] hover:text-[#2C211B]';
+        }
+      });
+    }
+
+    function renderClashBanner() {
+      const clashes = [];
+      Object.values(cachedSchedule).forEach((day) => {
+        day.clashes.forEach((msg) => clashes.push({ date: day.date, msg }));
+      });
+      const banner = document.getElementById('clash-banner');
+      if (clashes.length === 0) {
+        banner.classList.add('hidden');
+        return;
+      }
+      banner.classList.remove('hidden');
+      banner.innerHTML = `
+        <div class="flex items-start gap-2.5">
+          <svg class="w-4 h-4 shrink-0 mt-0.5 text-[#B84A39]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3ZM12 9v4M12 17h.01"/></svg>
+          <div class="space-y-0.5">
+            ${clashes
+              .map((c) => `<div><strong class="tabular-nums">${escapeHTML(c.date)}</strong>: ${escapeHTML(c.msg)}</div>`)
+              .join('')}
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="jumpToDate('${clashes[0].date}')"
+          class="shrink-0 rounded-xl bg-[#B84A39]/15 hover:bg-[#B84A39]/25 px-3 py-1.5 font-semibold transition-colors"
+        >
+          Inspect Day &rarr;
+        </button>
+      `;
+    }
+
+    function renderWeekView() {
+      const weekDates = Array.from({ length: 7 }, (_, i) => addDays(weekMonday, i));
+
+      // English Speaking Picker sync
+      const spkInput = document.getElementById('eng-speaking-input');
+      const spkClear = document.getElementById('eng-speaking-clear');
+      spkInput.value = appState.engSpeaking?.date || '';
+      spkClear.classList.toggle('hidden', !appState.engSpeaking);
+
+      // Compute Weekly ROI & Percentage Limits
+      const mins = { M2: 0, Physics: 0, 'Core Math': 0, ICT: 0, Chemistry: 0, 'Eng & Chi': 0 };
+      const starvedMap = { M2: false, Physics: false, 'Core Math': false, ICT: false, Chemistry: false, 'Eng & Chi': false };
+      let total = 0;
+
+      weekDates.forEach((d) => {
+        const day = cachedSchedule[d];
+        if (!day) return;
+        day.tasks.forEach((t) => {
+          const g = ['M2', 'Physics', 'Core Math', 'ICT', 'Chemistry'].includes(t.subject) ? t.subject : 'Eng & Chi';
+          mins[g] += t.mins;
+          total += t.mins;
+          if (t.badge === '4d Starvation' && starvedMap[g] !== undefined) starvedMap[g] = true;
+        });
+        day.mocks.forEach((m) => {
+          const g = ['M2', 'Physics', 'Core Math', 'ICT', 'Chemistry'].includes(m.subject) ? m.subject : 'Eng & Chi';
+          const dur = Math.max(60, toMinutes(m.end) - toMinutes(m.start));
+          mins[g] += dur;
+          total += dur;
+        });
+      });
+
+      document.getElementById('weekly-planned-hrs').innerHTML =
+        `Planned: <strong class="text-[#2C211B]">${(total / 60).toFixed(1)} hrs</strong>`;
+
+      const targets = [
+        { key: 'M2', label: 'M2', weight: '×1.75', target: 30, maxLimit: 38, quotaLabel: '2 papers/wk', bar: 'bg-[#C87D55]' },
+        { key: 'Physics', label: 'Physics', weight: '×1.75', target: 25, maxLimit: 33, quotaLabel: '2 papers/wk', bar: 'bg-[#8A9A86]' },
+        { key: 'Core Math', label: 'Core Math', weight: '×1.75', target: 15, maxLimit: 22, quotaLabel: '1 paper/wk', bar: 'bg-[#C4A47C]' },
+        { key: 'ICT', label: 'ICT', weight: '×1.25', target: 12, maxLimit: 18, quotaLabel: '1 paper/wk', bar: 'bg-[#9E8B7E]' },
+        { key: 'Chemistry', label: 'Chem', weight: '×1.25', target: 8, maxLimit: 12, quotaLabel: '1 paper/2 wks', bar: 'bg-[#B89F8D]' },
+        { key: 'Eng & Chi', label: 'Eng & Chi', weight: '×1.0', target: 10, maxLimit: 15, quotaLabel: 'Maintenance', bar: 'bg-[#C99B93]' }
+      ];
+
+      const refDay = cachedSchedule[weekDates[0]];
+      const barScale = (val) => `${Math.min(100, (val / 50) * 100)}%`;
+
+      document.getElementById('roi-cards-grid').innerHTML = targets
+        .map((t) => {
+          const pct = total > 0 ? Math.round((mins[t.key] / total) * 100) : 0;
+          const overLimit = total > 0 && pct > t.maxLimit;
+          const used = refDay && refDay.weeklyUsed[t.key] !== undefined ? refDay.weeklyUsed[t.key] : 0;
+          const cap = refDay && refDay.weeklyQuota[t.key] !== undefined ? refDay.weeklyQuota[t.key] : 0;
+          const capped = cap > 0 && used >= cap;
+          const starved = starvedMap[t.key];
+
+          let status = 'ON TRACK';
+          if (overLimit) status = 'OVER LIMIT';
+          else if (starved) status = 'STARVED (4d+)';
+          else if (capped) status = 'CAPPED';
+
+          const statusStyle =
+            status === 'OVER LIMIT'
+              ? 'bg-[#B84A39]/15 text-[#8A2E20] border-[#B84A39]/35'
+              : status === 'STARVED (4d+)'
+              ? 'bg-[#C99A5B]/20 text-[#704E1D] border-[#C99A5B]/40'
+              : status === 'CAPPED'
+              ? 'bg-[#8A9A86]/20 text-[#374835] border-[#8A9A86]/35'
+              : 'bg-white/70 text-[#6E5A4F] border-[#8C6D53]/15';
+
+          return `
+            <div class="rounded-2xl border p-3.5 space-y-2.5 transition-all ${
+              overLimit ? 'bg-[#B84A39]/8 border-[#B84A39]/35' : 'bg-white/55 border-[#8C6D53]/15'
+            }">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full ${overLimit ? 'bg-[#B84A39]' : t.bar}"></span>
+                  <span class="font-semibold text-xs text-[#2C211B]">${t.label}</span>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-[#8C6D53]/10 text-[#6E5A4F] tabular-nums">${t.weight}</span>
+                </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-lg border ${statusStyle}">${status}</span>
+              </div>
+              <div class="flex items-center justify-between text-[11px] tabular-nums">
+                <span class="font-semibold text-[#2C211B]">
+                  Actual <span class="${overLimit ? 'text-[#B84A39]' : ''}">${pct}%</span>
+                </span>
+                <span class="rounded-lg bg-white/75 border border-[#8C6D53]/15 px-2 py-0.5 text-[10px] text-[#6E5A4F]">
+                  Target <strong class="text-[#2C211B]">${t.target}%</strong> | Max <strong class="text-[#8C583A]">&le; ${t.maxLimit}%</strong>
+                </span>
+              </div>
+              <div class="relative h-2.5 w-full rounded-full bg-[#8C6D53]/15 overflow-visible">
+                <div style="width:${barScale(pct)}" class="h-full rounded-full transition-all duration-500 ${overLimit ? 'bg-[#B84A39]' : t.bar}"></div>
+                <div style="left:${barScale(t.target)}" title="Target: ${t.target}%" class="absolute -top-1 -bottom-1 w-0 border-l-2 border-dashed border-[#B5833B]"></div>
+                <div style="left:${barScale(t.maxLimit)}" title="Max Limit: ${t.maxLimit}%" class="absolute -top-1.5 -bottom-1.5 w-[2px] bg-[#B84A39] rounded-full"></div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] text-[#6E5A4F] tabular-nums">
+                <span>Quota: ${t.quotaLabel}</span>
+                ${cap > 0 ? `<span>Used: <strong class="text-[#2C211B]">${used}/${cap}</strong></span>` : ''}
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      // Week Heading
+      document.getElementById('week-range-heading').textContent =
+        `${formatShortDate(weekDates[0])} – ${formatShortDate(weekDates[6])}, ${weekDates[6].slice(0, 4)}`;
+
+      // Day Strip Pills
+      document.getElementById('day-strip-pills').innerHTML = weekDates
+        .map((ymd) => {
+          const day = cachedSchedule[ymd];
+          const active = focusedDate === ymd;
+          return `
+            <button
+              type="button"
+              onclick="scrollToDayCard('${ymd}')"
+              class="shrink-0 flex items-center gap-2.5 rounded-2xl px-3.5 py-2 border backdrop-blur-md transition-all duration-300 ${
+                active
+                  ? 'bg-[#8C583A] text-[#FBF8F5] border-[#8C583A] shadow-sm'
+                  : 'bg-white/60 text-[#2C211B] border-[#8C6D53]/15 hover:border-[#8C583A]/35'
+              }"
+            >
+              <span class="text-xs font-medium ${active ? 'text-[#FBF8F5]/80' : 'text-[#6E5A4F]'}">${DAY_NAMES[getDOW(ymd)]}</span>
+              <span class="font-serif-editorial text-base font-semibold tabular-nums">${ymd.slice(8)}</span>
+              ${
+                day
+                  ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md font-semibold ${
+                      active ? 'bg-white/20 text-white' : 'bg-[#8C6D53]/12 text-[#6E5A4F]'
+                    }">${day.mode}</span>`
+                  : ''
+              }
+            </button>
+          `;
+        })
+        .join('');
+
+      // Sliding 7-Day Carousel Cards
+      const carousel = document.getElementById('week-carousel');
+      carousel.innerHTML = weekDates
+        .map((ymd) => {
+          const day = cachedSchedule[ymd];
+          if (!day) return '';
+          const isFocused = focusedDate === ymd;
+
+          const dseHtml = day.dse
+            ? `
+              <div class="rounded-2xl bg-[#8C583A]/15 border border-[#8C583A]/40 p-3.5 space-y-1.5">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-[#8C583A]">Official 2027 HKDSE</div>
+                ${day.dse.papers
+                  .map(
+                    (p) => `
+                  <div>
+                    <div class="font-serif-editorial text-sm font-semibold text-[#2C211B]">${escapeHTML(p.name)}</div>
+                    <div class="text-[11px] text-[#6E5A4F] tabular-nums">${escapeHTML(p.start)} – ${escapeHTML(p.end)}</div>
+                    ${p.note ? `<div class="text-[10px] text-[#7A3F20] mt-0.5">${escapeHTML(p.note)}</div>` : ''}
+                  </div>`
+                  )
+                  .join('')}
+              </div>`
+            : '';
+
+          const mocksHtml = day.mocks
+            .map(
+              (m) => `
+              <div class="rounded-2xl bg-[#C48B82]/20 border border-[#C48B82]/35 p-3.5 space-y-1">
+                <div class="flex items-center justify-between text-[10px] font-semibold uppercase text-[#6F3D35]">
+                  <span>${escapeHTML(m.type)} Mock</span>
+                  <span class="tabular-nums">${escapeHTML(m.start)}–${escapeHTML(m.end)}</span>
+                </div>
+                <div class="font-serif-editorial text-sm font-semibold text-[#2C211B] leading-snug">${escapeHTML(m.title)}</div>
+                <div class="flex justify-end">
+                  <button
+                    type="button"
+                    onclick="event.stopPropagation(); deleteMock('${escapeHTML(m.id)}')"
+                    class="text-[10px] text-[#6E5A4F] hover:text-[#8A2E20] inline-flex items-center gap-1"
+                  >
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    Remove
+                  </button>
+                </div>
+              </div>`
+            )
+            .join('');
+
+          const tutorHtml = day.tutor
+            ? `
+              <div class="rounded-2xl bg-[#6E5A4F]/12 border border-[#6E5A4F]/25 px-3.5 py-2.5 text-xs text-[#4A3B32]">
+                <div class="flex items-center justify-between font-semibold">
+                  <span>${escapeHTML(day.tutor.subject)} Tutor</span>
+                  <span class="tabular-nums text-[11px]">${escapeHTML(day.tutor.classTime)}</span>
+                </div>
+                <div class="text-[11px] text-[#6E5A4F] tabular-nums mt-0.5">
+                  Commute buffer: ${escapeHTML(day.tutor.hardStart)}–${escapeHTML(day.tutor.hardEnd)}
+                </div>
+              </div>`
+            : '';
+
+          const customEventsHtml = (day.customEvents || [])
+            .map((ev) => {
+              const cat = EVENT_CATEGORIES[ev.category] || EVENT_CATEGORIES.personal;
+              const timeLabel = ev.allDay
+                ? 'All Day'
+                : `${ev.start}–${ev.end}${Number(ev.commute || 0) > 0 ? ` (±${ev.commute}m)` : ''}`;
+              return `
+                <div
+                  onclick="event.stopPropagation(); openEventModal('${escapeHTML(ev.id)}')"
+                  class="group relative rounded-2xl border p-3.5 space-y-1 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#8C583A]/50 cursor-pointer ${cat.tint}"
+                >
+                  <div class="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wide">
+                    <span>${escapeHTML(cat.label)}</span>
+                    <div class="flex items-center gap-1.5">
+                      <span class="tabular-nums">${escapeHTML(timeLabel)}</span>
+                      <button
+                        type="button"
+                        onclick="event.stopPropagation(); deleteEventById('${escapeHTML(ev.id)}')"
+                        class="opacity-0 group-hover:opacity-100 p-0.5 rounded-md hover:bg-[#8A2E20]/15 text-[#8A2E20] transition-opacity"
+                        title="Delete Event"
+                        aria-label="Delete Event"
+                      >
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 6 6 18M6 6l12 12"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="font-serif-editorial text-[15px] font-semibold text-[#2C211B] leading-snug">
+                    ${escapeHTML(ev.title)}
+                  </div>
+                  ${ev.notes ? `<div class="text-[11px] text-[#6E5A4F] leading-snug">${escapeHTML(ev.notes)}</div>` : ''}
+                  <div class="flex items-center gap-1.5 flex-wrap pt-1">
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-white/60 text-[#2C211B]">
+                      ${ev.impact === 'block' ? 'Blocked' : 'Reminder'}
+                    </span>
+                    ${
+                      ev.subject
+                        ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-[#8C583A]/15 text-[#8C583A]">${escapeHTML(ev.subject)}</span>`
+                        : ''
+                    }
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+
+          const clashHtml =
+            day.clashes.length > 0
+              ? `<div class="rounded-xl bg-[#8C583A] text-[#FBF8F5] px-3 py-2 text-[11px] font-medium leading-snug">Clash: ${escapeHTML(day.clashes[0])}</div>`
+              : '';
+
+          const tasksHtml = day.tasks
+            .map((task) => {
+              const done = !!appState.completedTasks[task.id];
+              const sub = SUBJECTS[task.subject] || SUBJECTS.M2;
+              return `
+                <div class="rounded-2xl border p-3.5 transition-all duration-300 ${sub.tint} ${
+                done ? 'opacity-55' : 'hover:border-[#8C583A]/45'
+              }">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-1.5 text-[11px] font-medium tabular-nums opacity-85">
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                      <span>${escapeHTML(task.time)}</span>
+                      <span>·</span>
+                      <span>${formatDuration(task.mins)}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onclick="event.stopPropagation(); toggleTaskDone('${escapeHTML(task.id)}', '${ymd}')"
+                      class="transition-transform hover:scale-110"
+                      aria-label="Toggle task complete"
+                    >
+                      ${
+                        done
+                          ? `<svg class="w-4 h-4 text-[#8C583A]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path stroke-linecap="round" stroke-linejoin="round" d="m9 11 3 3L22 4"/></svg>`
+                          : `<svg class="w-4 h-4 opacity-50 hover:opacity-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>`
+                      }
+                    </button>
+                  </div>
+                  <h3 class="font-serif-editorial text-[15px] font-semibold text-[#2C211B] mt-1 leading-snug ${done ? 'line-through' : ''}">
+                    ${escapeHTML(task.title)}
+                  </h3>
+                  <p class="text-[11px] text-[#6E5A4F] mt-0.5 leading-relaxed">${escapeHTML(task.detail)}</p>
+                  <div class="mt-2.5 flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-white/55 text-[#2C211B]">${escapeHTML(task.subject)}</span>
+                    ${
+                      task.badge
+                        ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-[#8C583A]/15 text-[#8C583A]">${escapeHTML(task.badge)}</span>`
+                        : ''
+                    }
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+
+          const footerHtml =
+            day.mode !== 'E' && day.mode !== 'D'
+              ? `
+                <div class="pt-2.5 border-t border-[#8C6D53]/12 flex justify-end">
+                  <button
+                    type="button"
+                    onclick="event.stopPropagation(); toggleCookedDay('${ymd}')"
+                    class="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-medium transition-colors ${
+                      day.isCooked
+                        ? 'bg-[#8C583A] text-[#FBF8F5]'
+                        : 'bg-white/55 text-[#6E5A4F] hover:text-[#2C211B] border border-[#8C6D53]/15'
+                    }"
+                  >
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8zM6 2v3M10 2v3M14 2v3"/></svg>
+                    ${day.isCooked ? 'Undo Cooked' : "I'm Cooked"}
+                  </button>
+                </div>`
+              : '';
+
+          return `
+            <article
+              data-day-card="${ymd}"
+              onclick="selectFocusDay('${ymd}')"
+              class="snap-start shrink-0 w-[320px] sm:w-[345px] rounded-[24px] bg-white/60 backdrop-blur-md border p-5 flex flex-col gap-3.5 shadow-[0_8px_30px_rgb(92,64,51,0.06)] transition-all duration-300 hover:-translate-y-0.5 cursor-pointer ${
+                isFocused ? 'border-[#8C583A]/45 bg-white/75' : 'border-[#8C6D53]/15 hover:border-[#8C583A]/30'
+              }"
+            >
+              <div class="flex items-start justify-between pb-3 border-b border-[#8C6D53]/12">
+                <div>
+                  <div class="flex items-baseline gap-2">
+                    <span class="font-serif-editorial text-2xl font-medium text-[#2C211B] tabular-nums">${ymd.slice(8)}</span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-[#6E5A4F]">
+                      ${DAY_NAMES[getDOW(ymd)]} · ${formatShortDate(ymd).split(' ')[0]}
+                    </span>
+                  </div>
+                  ${day.holiday ? `<p class="text-[11px] font-medium text-[#8C583A] mt-0.5">${escapeHTML(day.holiday)}</p>` : ''}
+                  ${ymd === STUDY_LEAVE_START ? '<p class="text-[11px] font-semibold text-[#364B38] mt-0.5">Study Leave Begins</p>' : ''}
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onclick="event.stopPropagation(); openEventModal(null, '${ymd}')"
+                    class="p-1.5 rounded-xl bg-white/70 border border-[#8C6D53]/15 text-[#6E5A4F] hover:text-[#8C583A] hover:border-[#8C583A]/40 transition-colors"
+                    title="Add Event on ${ymd}"
+                    aria-label="Add Event on ${ymd}"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+                  </button>
+                  <span class="rounded-xl bg-[#8C583A]/12 border border-[#8C583A]/20 px-2.5 py-1 text-[11px] font-semibold text-[#8C583A]">
+                    Mode ${day.mode}
+                  </span>
+                </div>
+              </div>
+              ${dseHtml}
+              ${mocksHtml}
+              ${tutorHtml}
+              ${customEventsHtml}
+              ${clashHtml}
+              <div class="space-y-2.5 flex-1">${tasksHtml}</div>
+              ${footerHtml}
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    function renderMonthView() {
+      document.getElementById('month-heading').textContent = `${MONTH_NAMES[monthIdx]} ${monthYear}`;
+
+      const quickMonths = [
+        { label: 'Dec 26', y: 2026, m: 11 },
+        { label: 'Jan 27', y: 2027, m: 0 },
+        { label: 'Feb 27', y: 2027, m: 1 },
+        { label: 'Mar 27', y: 2027, m: 2 },
+        { label: 'Apr 27', y: 2027, m: 3 },
+        { label: 'May 27', y: 2027, m: 4 }
+      ];
+      document.getElementById('month-quick-pills').innerHTML = quickMonths
+        .map(
+          (b) => `
+          <button
+            type="button"
+            onclick="setMonth(${b.y}, ${b.m})"
+            class="rounded-xl px-3 py-1.5 border transition-colors ${
+              monthYear === b.y && monthIdx === b.m
+                ? 'bg-[#8C583A] text-[#FBF8F5] border-[#8C583A]'
+                : 'bg-white/60 text-[#6E5A4F] border-[#8C6D53]/15 hover:text-[#2C211B]'
+            }"
+          >
+            ${b.label}
+          </button>`
+        )
+        .join('');
+
+      const first = new Date(monthYear, monthIdx, 1);
+      const offset = first.getDay() === 0 ? 6 : first.getDay() - 1;
+      const total = new Date(monthYear, monthIdx + 1, 0).getDate();
+      const cells = [];
+
+      for (let i = 0; i < offset; i++) {
+        cells.push('<div class="min-h-[108px] rounded-2xl bg-white/20"></div>');
+      }
+
+      for (let d = 1; d <= total; d++) {
+        const ymd = `${monthYear}-${String(monthIdx + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const day = cachedSchedule[ymd];
+        const anchorTask = day ? day.tasks.find((t) => t.kind === 'Anchor') : null;
+
+        cells.push(`
+          <div
+            onclick="jumpToDate('${ymd}')"
+            class="group min-h-[108px] rounded-2xl bg-white/55 border border-[#8C6D53]/15 p-2.5 text-left flex flex-col gap-1 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#8C583A]/40 hover:bg-white/80 cursor-pointer"
+          >
+            <div class="flex items-center justify-between w-full">
+              <span class="font-serif-editorial text-base font-semibold text-[#2C211B] tabular-nums">${d}</span>
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  onclick="event.stopPropagation(); openEventModal(null, '${ymd}')"
+                  class="opacity-0 group-hover:opacity-100 p-0.5 rounded-md bg-white/80 border border-[#8C6D53]/20 text-[#8C583A] hover:bg-[#8C583A] hover:text-white transition-all"
+                  title="Add Event on ${ymd}"
+                >
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+                </button>
+                ${
+                  day
+                    ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-[#8C6D53]/12 text-[#6E5A4F]">${day.mode}</span>`
+                    : ''
+                }
+              </div>
+            </div>
+            ${
+              ymd === STUDY_LEAVE_START
+                ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#8A9A86]/25 text-[#374835] truncate w-full">Study Leave</span>'
+                : ''
+            }
+            ${
+              day && day.holiday
+                ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[#C4A47C]/25 text-[#5C4426] truncate w-full">${escapeHTML(day.holiday)}</span>`
+                : ''
+            }
+            ${
+              day && day.dse
+                ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-[#8C583A] text-[#FBF8F5] truncate w-full">DSE: ${escapeHTML(day.dse.subject)}</span>`
+                : ''
+            }
+            ${
+              day
+                ? day.mocks
+                    .map(
+                      (m) =>
+                        `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-[#C48B82]/25 text-[#6F3D35] truncate w-full">${escapeHTML(m.subject)} Mock</span>`
+                    )
+                    .join('')
+                : ''
+            }
+            ${
+              day && day.customEvents && day.customEvents.length > 0
+                ? day.customEvents
+                    .slice(0, 2)
+                    .map((ev) => {
+                      const cat = EVENT_CATEGORIES[ev.category] || EVENT_CATEGORIES.personal;
+                      return `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md ${cat.pill} truncate w-full">${escapeHTML(ev.title)}</span>`;
+                    })
+                    .join('')
+                : ''
+            }
+            ${
+              day && !day.dse && day.mocks.length === 0 && anchorTask
+                ? `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-[#C87D55]/15 text-[#6D3B22] truncate w-full">${escapeHTML(anchorTask.subject)} Paper</span>`
+                : ''
+            }
+            ${
+              day && day.tutor
+                ? `<span class="text-[10px] text-[#6E5A4F] truncate w-full">${escapeHTML(day.tutor.subject)} Tutor</span>`
+                : ''
+            }
+            ${
+              day && day.clashes.length > 0
+                ? `<span class="inline-flex items-center gap-0.5 text-[9px] font-bold text-[#B84A39]">&#9888; CLASH</span>`
+                : ''
+            }
+          </div>
+        `);
+      }
+
+      document.getElementById('month-grid').innerHTML = cells.join('');
+    }
+
+    function renderMatrixView() {
+      document.getElementById('matrix-head-row').innerHTML = `
+        <th class="text-left py-2.5 px-2 font-semibold w-56">Subject &amp; Weak Spots</th>
+        ${ALL_YEARS.map(
+          (yr) =>
+            `<th class="py-2.5 px-1 text-center font-medium ${yr >= 2025 ? 'text-[#8C583A] font-bold' : ''}">${String(yr).slice(2)}</th>`
+        ).join('')}
+        <th class="text-right py-2.5 px-2 font-semibold w-24">Progress</th>
+      `;
+
+      const subjects = ['M2', 'Physics', 'Core Math', 'ICT', 'Chemistry', 'English', 'Chinese'];
+      document.getElementById('matrix-body').innerHTML = subjects
+        .map((sub) => {
+          const info = SUBJECTS[sub];
+          const doneSet = new Set(appState.papersDone[sub] || []);
+          const pct = Math.round((doneSet.size / ALL_YEARS.length) * 100);
+          return `
+            <tr class="hover:bg-white/40 transition-colors">
+              <td class="py-3.5 px-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0 ${info.dot}"></span>
+                  <span class="font-semibold text-[#2C211B]">${escapeHTML(sub)}</span>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#8C6D53]/10 text-[#6E5A4F] tabular-nums">${info.weight}</span>
+                  <span class="text-[10px] text-[#6E5A4F]">${info.quotaLabel}</span>
+                </div>
+                <div class="flex flex-wrap gap-1 mt-1.5">
+                  ${info.weakSpots
+                    .map(
+                      (w) =>
+                        `<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-white/65 border border-[#8C6D53]/15 text-[#6E5A4F]">${escapeHTML(w)}</span>`
+                    )
+                    .join('')}
+                </div>
+              </td>
+              ${ALL_YEARS.map((yr) => {
+                const checked = doneSet.has(yr);
+                return `
+                  <td class="py-2 px-1 text-center">
+                    <button
+                      type="button"
+                      onclick="togglePaperMatrix('${sub}', ${yr})"
+                      class="w-6 h-6 rounded-lg border inline-flex items-center justify-center transition-all ${
+                        checked
+                          ? 'bg-[#8C583A] border-[#8C583A] text-[#FBF8F5] shadow-sm'
+                          : 'bg-white/65 border-[#8C6D53]/25 hover:border-[#8C583A]/55'
+                      }"
+                      aria-label="${sub} ${yr}"
+                    >
+                      ${
+                        checked
+                          ? `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 6 9 17l-5-5"/></svg>`
+                          : ''
+                      }
+                    </button>
+                  </td>
+                `;
+              }).join('')}
+              <td class="py-2.5 px-2 text-right tabular-nums">
+                <div class="font-semibold text-[#2C211B]">${doneSet.size}/${ALL_YEARS.length}</div>
+                <div class="h-1.5 w-full rounded-full bg-[#8C6D53]/15 mt-1 overflow-hidden">
+                  <div style="width:${pct}%" class="h-full rounded-full ${info.bar}"></div>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    // =========================================================================
+    // 6. INTERACTIVE NAVIGATION, GUARDRAILS & TASK HANDLERS
+    // =========================================================================
+    function setActiveView(view) {
+      activeView = view;
+      renderAll(false);
+    }
+
+    function setEnergyMode(mode) {
+      appState.energyMode = mode;
+      saveState();
+      renderAll(true);
+      showToast(`Energy mode set to ${mode}`);
+    }
+
+    function toggleIcsMenu() {
+      document.getElementById('ics-dropdown').classList.toggle('hidden');
+    }
+
+    function handleEngSpeakingChange(date) {
+      if (!date) {
+        appState.engSpeaking = null;
+      } else {
+        appState.engSpeaking = {
+          date,
+          start: appState.engSpeaking?.start || '17:00',
+          end: appState.engSpeaking?.end || '18:30'
+        };
+        showToast(`Pinned English Speaking on ${formatShortDate(date)}`);
+      }
+      saveState();
+      renderAll(true);
+    }
+
+    function clearEngSpeaking() {
+      appState.engSpeaking = null;
+      saveState();
+      renderAll(true);
+      showToast('Cleared English Speaking slot.');
+    }
+
+    function shiftWeek(deltaDays) {
+      weekMonday = addDays(weekMonday, deltaDays);
+      focusedDate = weekMonday;
+      renderAll(false);
+      const carousel = document.getElementById('week-carousel');
+      if (carousel) carousel.scrollTo({ left: 0, behavior: 'smooth' });
+    }
+
+    function jumpToDate(ymd) {
+      weekMonday = getMondayOfWeek(ymd);
+      focusedDate = ymd;
+      activeView = 'week';
+      renderAll(false);
+      setTimeout(() => {
+        const el = document.querySelector(`[data-day-card="${ymd}"]`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }, 40);
+    }
+
+    function selectFocusDay(ymd) {
+      focusedDate = ymd;
+      renderAll(true);
+    }
+
+    function scrollToDayCard(ymd) {
+      focusedDate = ymd;
+      renderAll(true);
+      const el = document.querySelector(`[data-day-card="${ymd}"]`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+
+    function scrollCarouselBy(dir) {
+      const carousel = document.getElementById('week-carousel');
+      if (carousel) carousel.scrollBy({ left: dir * 345, behavior: 'smooth' });
+    }
+
+    function shiftMonth(delta) {
+      let nextM = monthIdx + delta;
+      if (nextM < 0) {
+        monthIdx = 11;
+        monthYear -= 1;
+      } else if (nextM > 11) {
+        monthIdx = 0;
+        monthYear += 1;
+      } else {
+        monthIdx = nextM;
+      }
+      renderMonthView();
+    }
+
+    function setMonth(y, m) {
+      monthYear = y;
+      monthIdx = m;
+      renderMonthView();
+    }
+
+    function toggleTaskDone(taskId, ymd) {
+      const day = cachedSchedule[ymd];
+      const task = day ? day.tasks.find((t) => t.id === taskId) : null;
+
+      if (appState.completedTasks[taskId]) {
+        delete appState.completedTasks[taskId];
+      } else if (task) {
+        appState.completedTasks[taskId] = { date: ymd, subject: task.subject, mins: task.mins };
+        if (task.paperYear && appState.papersDone[task.subject]) {
+          appState.papersDone[task.subject] = Array.from(
+            new Set([...appState.papersDone[task.subject], task.paperYear])
+          );
+        }
+        const revId = `rev-${task.id}`;
+        if (!task.id.startsWith('rev-') && !appState.delayedReviews.some((r) => r.id === revId)) {
+          const targetDate = addDays(ymd, 2);
+          appState.delayedReviews.push({
+            id: revId,
+            targetDate,
+            subject: task.subject,
+            title: task.title
+          });
+          showToast(`Completed! Delayed Error Redo queued for ${formatShortDate(targetDate)}.`);
+        }
+      }
+      saveState();
+      renderAll(true);
+    }
+
+    function toggleCookedDay(ymd) {
+      if (appState.cookedDates[ymd]) {
+        delete appState.cookedDates[ymd];
+        showToast(`Restored ${formatShortDate(ymd)}.`);
+      } else {
+        appState.cookedDates[ymd] = true;
+        showToast(`Shifted ${formatShortDate(ymd)} Anchor to next open slot.`);
+      }
+      saveState();
+      renderAll(true);
+    }
+
+    function togglePaperMatrix(sub, yr) {
+      const curr = appState.papersDone[sub] || [];
+      appState.papersDone[sub] = curr.includes(yr) ? curr.filter((y) => y !== yr) : [...curr, yr];
+      saveState();
+      renderAll(false);
+    }
+
+    // =========================================================================
+    // 7. CUSTOM EVENT MODAL CRUD & MOCK MODAL CRUD
+    // =========================================================================
+    function renderEventCategoryPills() {
+      const container = document.getElementById('event-category-pills');
+      container.innerHTML = Object.values(EVENT_CATEGORIES)
+        .map((c) => {
+          const active = modalEventCategory === c.id;
+          return `
+            <button
+              type="button"
+              onclick="selectEventCategory('${c.id}')"
+              class="rounded-xl px-3 py-2 text-left border text-xs font-semibold transition-all ${
+                active
+                  ? `${c.tint} ring-1 ring-[#8C583A]/40`
+                  : 'bg-white/60 border-[#8C6D53]/15 text-[#6E5A4F] hover:text-[#2C211B]'
+              }"
+            >
+              ${escapeHTML(c.label)}
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function selectEventCategory(catId) {
+      modalEventCategory = catId;
+      renderEventCategoryPills();
+    }
+
+    function setEventImpact(impact) {
+      modalEventImpact = impact;
+      const blockBtn = document.getElementById('impact-block-btn');
+      const softBtn = document.getElementById('impact-soft-btn');
+      if (impact === 'block') {
+        blockBtn.className = 'rounded-xl px-3 py-2 text-left border transition-all bg-[#8C583A] text-[#FBF8F5] border-[#8C583A] shadow-sm';
+        softBtn.className = 'rounded-xl px-3 py-2 text-left border transition-all bg-white/70 text-[#6E5A4F] border-[#8C6D53]/15 hover:text-[#2C211B]';
+      } else {
+        softBtn.className = 'rounded-xl px-3 py-2 text-left border transition-all bg-[#2C211B] text-[#F5EFEA] border-[#2C211B] shadow-sm';
+        blockBtn.className = 'rounded-xl px-3 py-2 text-left border transition-all bg-white/70 text-[#6E5A4F] border-[#8C6D53]/15 hover:text-[#2C211B]';
+      }
+    }
+
+    function toggleEventAllDay() {
+      const isAllDay = document.getElementById('event-allday-input').checked;
+      document.getElementById('event-time-fields').classList.toggle('hidden', isAllDay);
+    }
+
+    function openEventModal(editId = null, prefillDate = null) {
+      const existing = editId ? (appState.customEvents || []).find((e) => e.id === editId) : null;
+      document.getElementById('event-modal-title').textContent = existing ? 'Edit Event' : 'Add Event';
+      document.getElementById('event-id-input').value = existing ? existing.id : '';
+      document.getElementById('event-title-input').value = existing ? existing.title : '';
+      document.getElementById('event-date-input').value = existing ? existing.date : prefillDate || focusedDate || TODAY_REF;
+      document.getElementById('event-end-date-input').value = existing && existing.endDate ? existing.endDate : '';
+      document.getElementById('event-allday-input').checked = existing ? !!existing.allDay : false;
+      document.getElementById('event-start-input').value = existing && existing.start ? existing.start : '14:00';
+      document.getElementById('event-end-input').value = existing && existing.end ? existing.end : '16:00';
+      document.getElementById('event-commute-input').value = existing ? String(existing.commute || 0) : '0';
+      document.getElementById('event-subject-input').value = existing && existing.subject ? existing.subject : '';
+      document.getElementById('event-notes-input').value = existing && existing.notes ? existing.notes : '';
+
+      modalEventCategory = existing ? existing.category : 'personal';
+      renderEventCategoryPills();
+      setEventImpact(existing ? existing.impact : 'block');
+      toggleEventAllDay();
+
+      document.getElementById('event-delete-btn').classList.toggle('hidden', !existing);
+      document.getElementById('event-modal').classList.remove('hidden');
+    }
+
+    function closeEventModal() {
+      document.getElementById('event-modal').classList.add('hidden');
+    }
+
+    function handleSaveEvent(e) {
+      e.preventDefault();
+      const id = document.getElementById('event-id-input').value;
+      const title = document.getElementById('event-title-input').value.trim();
+      const date = document.getElementById('event-date-input').value;
+      const endDateRaw = document.getElementById('event-end-date-input').value;
+      const endDate = endDateRaw && endDateRaw >= date ? endDateRaw : '';
+      const allDay = document.getElementById('event-allday-input').checked;
+      const start = document.getElementById('event-start-input').value || '14:00';
+      const end = document.getElementById('event-end-input').value || '16:00';
+      const commute = Number(document.getElementById('event-commute-input').value || 0);
+      const subject = document.getElementById('event-subject-input').value;
+      const notes = document.getElementById('event-notes-input').value.trim();
+
+      if (!title || !date) return;
+
+      const payload = {
+        id: id || `ev-${Date.now()}`,
+        title,
+        category: modalEventCategory,
+        date,
+        endDate,
+        allDay,
+        start,
+        end,
+        commute,
+        impact: modalEventImpact,
+        subject,
+        notes
+      };
+
+      if (!appState.customEvents) appState.customEvents = [];
+      const idx = appState.customEvents.findIndex((x) => x.id === payload.id);
+      if (idx >= 0) {
+        appState.customEvents[idx] = payload;
+        showToast(`Updated "${title}" & recalculated schedule.`);
+      } else {
+        appState.customEvents.push(payload);
+        showToast(`Added "${title}" & adjusted schedule.`);
+      }
+
+      saveState();
+      closeEventModal();
+      renderAll(true);
+    }
+
+    function deleteEventById(id) {
+      appState.customEvents = (appState.customEvents || []).filter((e) => e.id !== id);
+      saveState();
+      renderAll(true);
+      showToast('Event removed.');
+    }
+
+    function deleteEventFromModal() {
+      const id = document.getElementById('event-id-input').value;
+      if (!id) return;
+      closeEventModal();
+      deleteEventById(id);
+    }
+
+    function openMockModal() {
+      document.getElementById('mock-title-input').value = '';
+      document.getElementById('mock-date-input').value = focusedDate || TODAY_REF;
+      document.getElementById('mock-modal').classList.remove('hidden');
+    }
+
+    function closeMockModal() {
+      document.getElementById('mock-modal').classList.add('hidden');
+    }
+
+    function handleAddMock(e) {
+      e.preventDefault();
+      const date = document.getElementById('mock-date-input').value;
+      if (!date) return;
+      const subject = document.getElementById('mock-subject-input').value;
+      const type = document.getElementById('mock-type-input').value;
+      const title = document.getElementById('mock-title-input').value.trim() || `${subject} ${type} Mock`;
+      const start = document.getElementById('mock-start-input').value || '09:00';
+      const end = document.getElementById('mock-end-input').value || '12:30';
+
+      appState.mocks.push({ id: `m-${Date.now()}`, title, subject, type, date, start, end });
+      saveState();
+      closeMockModal();
+      renderAll(true);
+      showToast(`Added "${title}" & recalculated quotas.`);
+    }
+
+    function deleteMock(id) {
+      appState.mocks = appState.mocks.filter((m) => m.id !== id);
+      saveState();
+      renderAll(true);
+      showToast('Mock removed.');
+    }
+
+    // =========================================================================
+    // 8. .ICS CALENDAR EXPORT & JSON BACKUP
+    // =========================================================================
+    function exportICS(scope) {
+      document.getElementById('ics-dropdown').classList.add('hidden');
+      const events = [];
+      const toIcs = (ymd, hhmm) => `${ymd.replace(/-/g, '')}T${hhmm.replace(':', '')}00`;
+      const pushEv = (uid, ymd, start, end, summary, desc) => {
+        events.push(
+          [
+            'BEGIN:VEVENT',
+            `UID:${uid}@dse-js4472`,
+            `DTSTART;TZID=Asia/Hong_Kong:${toIcs(ymd, start)}`,
+            `DTEND;TZID=Asia/Hong_Kong:${toIcs(ymd, end)}`,
+            `SUMMARY:${summary}`,
+            `DESCRIPTION:${desc}`,
+            'END:VEVENT'
+          ].join('\r\n')
+        );
+      };
+      const pushAllDayEv = (uid, startYmd, endYmd, summary, desc) => {
+        const dtEnd = addDays(endYmd || startYmd, 1).replace(/-/g, '');
+        events.push(
+          [
+            'BEGIN:VEVENT',
+            `UID:${uid}@dse-js4472`,
+            `DTSTART;VALUE=DATE:${startYmd.replace(/-/g, '')}`,
+            `DTEND;VALUE=DATE:${dtEnd}`,
+            `SUMMARY:${summary}`,
+            `DESCRIPTION:${desc}`,
+            'END:VEVENT'
+          ].join('\r\n')
+        );
+      };
+
+      if (scope === 'dse') {
+        OFFICIAL_DSE.forEach((d) =>
+          d.papers.forEach((p, idx) =>
+            pushEv(`dse-${d.date}-${idx}`, d.date, p.start, p.end, `[HKDSE 2027] ${p.name}`, p.note || 'Official HKDSE')
+          )
+        );
+        if (appState.engSpeaking) {
+          pushEv(
+            'dse-eng-p4',
+            appState.engSpeaking.date,
+            appState.engSpeaking.start,
+            appState.engSpeaking.end,
+            '[HKDSE 2027] English Paper 4 (Speaking)',
+            'Admission Form Slot'
+          );
+        }
+        (appState.customEvents || []).forEach((ev) => {
+          if (ev.allDay) {
+            pushAllDayEv(`custom-${ev.id}`, ev.date, ev.endDate, `[Event] ${ev.title}`, ev.notes || 'Custom Event');
+          } else {
+            pushEv(`custom-${ev.id}`, ev.date, ev.start, ev.end, `[Event] ${ev.title}`, ev.notes || 'Custom Event');
+          }
+        });
+      } else {
+        const dates =
+          scope === 'week'
+            ? Array.from({ length: 7 }, (_, i) => addDays(weekMonday, i))
+            : Array.from(
+                { length: new Date(monthYear, monthIdx + 1, 0).getDate() },
+                (_, i) => `${monthYear}-${String(monthIdx + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`
+              );
+        const exportedCustomIds = new Set();
+
+        dates.forEach((ymd) => {
+          const day = cachedSchedule[ymd];
+          if (!day) return;
+          if (day.dse)
+            day.dse.papers.forEach((p, i) =>
+              pushEv(`dse-${ymd}-${i}`, ymd, p.start, p.end, `[HKDSE] ${p.name}`, p.note || 'Official DSE')
+            );
+          day.mocks.forEach((m) => pushEv(`mock-${m.id}`, ymd, m.start, m.end, `[Mock] ${m.title}`, `${m.type} Mock`));
+          if (day.tutor)
+            pushEv(
+              `tutor-${ymd}`,
+              ymd,
+              day.tutor.hardStart,
+              day.tutor.hardEnd,
+              `[Tutor + Commute] ${day.tutor.subject}`,
+              `Class ${day.tutor.classTime}`
+            );
+          (day.customEvents || []).forEach((ev) => {
+            if (ev.allDay) {
+              if (!exportedCustomIds.has(ev.id)) {
+                exportedCustomIds.add(ev.id);
+                pushAllDayEv(`custom-${ev.id}`, ev.date, ev.endDate, `[Event] ${ev.title}`, ev.notes || 'Custom Event');
+              }
+            } else {
+              pushEv(`custom-${ev.id}-${ymd}`, ymd, ev.start, ev.end, `[Event] ${ev.title}`, ev.notes || 'Custom Event');
+            }
+          });
+          day.tasks.forEach((t) =>
+            pushEv(`task-${t.id}`, ymd, t.time, addMinsToHHMM(t.time, t.mins), `[DSE] ${t.title}`, t.detail)
+          );
+        });
+      }
+
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//DSE Auto-Scheduler//JS4472//EN',
+        'X-WR-TIMEZONE:Asia/Hong_Kong',
+        ...events,
+        'END:VCALENDAR'
+      ].join('\r\n');
+
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `dse_js4472_${scope}.ics`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${events.length} HKT events (.ics)`);
+    }
+
+    function exportJSON() {
+      document.getElementById('ics-dropdown').classList.add('hidden');
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'dse_js4472_backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON backup saved.');
+    }
+
+    function importJSON(e) {
+      document.getElementById('ics-dropdown').classList.add('hidden');
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          appState = { ...getDefaultState(), ...parsed };
+          saveState();
+          renderAll(false);
+          showToast('Backup restored successfully.');
+        } catch (err) {
+          showToast('Could not read JSON backup.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // 9. TOAST & BOOTSTRAP
+    // =========================================================================
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    window.onload = function () {
+      renderAll(false);
+      document.addEventListener('click', (e) => {
+        const wrap = document.getElementById('ics-menu-wrap');
+        if (wrap && !wrap.contains(e.target)) {
+          document.getElementById('ics-dropdown').classList.add('hidden');
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeEventModal();
+          closeMockModal();
+        }
+      });
+    };
+  </script>
+</body>
+</html>
